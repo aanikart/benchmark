@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { colors, type } from "../../../theme/tokens";
+import { colors, fonts } from "../../../theme/tokens";
 
 export default function PlanLayout() {
   return (
@@ -8,13 +8,23 @@ export default function PlanLayout() {
         headerStyle: { backgroundColor: colors.canvas },
         headerShadowVisible: false,
         headerTintColor: colors.accent,
-        headerTitleStyle: { fontSize: type.cardTitle, color: colors.text },
+        headerTitleStyle: {
+          fontFamily: fonts.display,
+          fontSize: 24,
+          color: colors.text,
+        },
         headerBackButtonDisplayMode: "minimal",
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Plan", headerShown: false }} />
-      <Stack.Screen name="start" options={{ title: "Set off from" }} />
+      <Stack.Screen name="index" options={{ title: "Benchmark" }} />
+      <Stack.Screen name="start" options={{ title: "Starting point" }} />
+      <Stack.Screen name="destination" options={{ title: "Destination" }} />
+      <Stack.Screen
+        name="preferences"
+        options={{ title: "Rest preferences" }}
+      />
+      <Stack.Screen name="help" options={{ title: "How it works" }} />
       <Stack.Screen name="compare" options={{ title: "Ways there" }} />
       <Stack.Screen name="steps" options={{ title: "Step by step" }} />
     </Stack>

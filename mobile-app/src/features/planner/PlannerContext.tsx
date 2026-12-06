@@ -1,7 +1,12 @@
 import { createContext, useContext, useMemo, useReducer } from "react";
 import type { Dispatch, ReactNode } from "react";
 import type { SeatingPrefs } from "../../../shared/contracts";
-import { LIMIT_DEFAULT_FT, LIMIT_MAX_FT, LIMIT_MIN_FT, ftToM } from "../../services/units";
+import {
+  LIMIT_DEFAULT_FT,
+  LIMIT_MAX_FT,
+  LIMIT_MIN_FT,
+  ftToM,
+} from "../../services/units";
 
 export interface Submitted {
   revision: number;
@@ -22,6 +27,8 @@ export interface PlannerState {
    */
   destinationVia: { id: string; name: string; kind: "group" | "area" } | null;
   limitFt: number;
+  /** User-entered time and assumed pace, never a measured capacity. */
+  timePreference?: { minutes: number; feetPerMinute: number };
   requireBackrest: boolean;
   allowPicnicTables: boolean;
   /** Private persistent exclusions (post-walk reports). Separate from previews. */
@@ -37,6 +44,13 @@ export type PlannerAction =
   | { type: "setDestination"; id: string; via?: PlannerState["destinationVia"] }
   | { type: "chooseArea"; via: NonNullable<PlannerState["destinationVia"]> }
   | { type: "setLimit"; ft: number }
+  | {
+      type: "applyPreferences";
+      ft: number;
+      requireBackrest: boolean;
+      allowPicnicTables: boolean;
+      timePreference?: PlannerState["timePreference"];
+    }
   | { type: "setRequireBackrest"; value: boolean }
   | { type: "setAllowPicnicTables"; value: boolean }
   | { type: "submit"; requestId: string }
@@ -66,11 +80,20 @@ export function prefsOf(s: PlannerState): SeatingPrefs {
   };
 }
 
-export function plannerReducer(state: PlannerState, action: PlannerAction): PlannerState {
+export function plannerReducer(
+  state: PlannerState,
+  action: PlannerAction,
+): PlannerState {
   switch (action.type) {
     case "setOrigin":
       // Changing an endpoint invalidates the selected comparison.
-      return { ...state, originId: action.id, submitted: null, selectedRouteId: null, previewWithout: [] };
+      return {
+        ...state,
+        originId: action.id,
+        submitted: null,
+        selectedRouteId: null,
+        previewWithout: [],
+      };
     case "setDestination":
       return {
         ...state,
@@ -82,10 +105,55 @@ export function plannerReducer(state: PlannerState, action: PlannerAction): Plan
       };
     case "chooseArea":
       // No arrival point yet: Find routes stays disabled until the person chooses one.
-      return { ...state, destinationId: null, destinationVia: action.via, submitted: null, selectedRouteId: null, previewWithout: [] };
+      return {
+        ...state,
+        destinationId: null,
+        destinationVia: action.via,
+        submitted: null,
+        selectedRouteId: null,
+        previewWithout: [],
+      };
     case "setLimit":
       // Numeric preference only: geometry, selection and previews are retained.
-      return { ...state, limitFt: Math.min(LIMIT_MAX_FT, Math.max(LIMIT_MIN_FT, Math.round(action.ft))) };
+      return Number.isFinite(action.ft)
+        ? {
+            ...state,
+            limitFt: Math.min(
+              LIMIT_MAX_FT,
+              Math.max(LIMIT_MIN_FT, Math.round(action.ft)),
+            ),
+            timePreference: undefined,
+          }
+        : state;
+    case "applyPreferences": {
+      const estimate = action.timePreference;
+      if (
+        !Number.isFinite(action.ft) ||
+        action.ft < LIMIT_MIN_FT ||
+        action.ft > LIMIT_MAX_FT
+      )
+        return state;
+      if (
+        estimate &&
+        (!Number.isFinite(estimate.minutes) ||
+          !Number.isFinite(estimate.feetPerMinute) ||
+          estimate.minutes <= 0 ||
+          estimate.feetPerMinute <= 0 ||
+          Math.round(estimate.minutes * estimate.feetPerMinute) !==
+            Math.round(action.ft))
+      )
+        return state;
+      return {
+        ...state,
+        limitFt: Math.round(action.ft),
+        requireBackrest: action.requireBackrest,
+        allowPicnicTables: action.allowPicnicTables,
+        timePreference: estimate,
+        submitted: null,
+        selectedRouteId: null,
+        previewWithout: [],
+      };
+    }
     case "setRequireBackrest":
       return { ...state, requireBackrest: action.value };
     case "setAllowPicnicTables":
@@ -127,7 +195,10 @@ export function requirementsChanged(s: PlannerState): boolean {
   );
 }
 
-const Ctx = createContext<{ state: PlannerState; dispatch: Dispatch<PlannerAction> } | null>(null);
+const Ctx = createContext<{
+  state: PlannerState;
+  dispatch: Dispatch<PlannerAction>;
+} | null>(null);
 
 export function PlannerProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(plannerReducer, initialPlanner);

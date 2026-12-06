@@ -2,17 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Place } from "../../../shared/contracts";
 import { buildGroups, buildPlaceContext } from "../../../shared/areas";
-import { fetchComparison, fetchPlaces, REGION_ID } from "../../services/outingApi";
+import { bundledCatalog, fetchComparison, fetchPlaces, REGION_ID } from "../../services/outingApi";
+import type { CatalogResult } from "../../services/outingApi";
 import type { Submitted } from "./PlannerContext";
 
 // No account yet: personal query keys carry this owner so they can be dropped on identity change.
 export const OWNER = "this-phone";
 
 export function useCatalog() {
-  const q = useQuery({
+  const q = useQuery<CatalogResult>({
     queryKey: ["catalog", REGION_ID],
     queryFn: ({ signal }) => fetchPlaces(signal),
-    staleTime: 10 * 60 * 1000,
+    // Show the genuine bundled catalog immediately while checking the service.
+    placeholderData: () => ({ catalog: bundledCatalog(), serviceIssue: null }),
+    staleTime: (query) => query.state.data?.serviceIssue ? 0 : 10 * 60 * 1000,
+    // Offline fallback must not remain a successful cached response for ten minutes.
+    refetchInterval: (query) => query.state.data?.serviceIssue ? 15_000 : false,
   });
   const placesById = useMemo(
     () => new Map<string, Place>((q.data?.catalog.places ?? []).map((p) => [p.id, p])),
@@ -26,7 +31,7 @@ export function useCatalog() {
   return {
     ...q,
     catalog: q.data?.catalog ?? null,
-    serviceUnreachable: q.data?.serviceUnreachable ?? false,
+    serviceIssue: q.data?.serviceIssue ?? null,
     placesById,
     placeContext,
     groups,

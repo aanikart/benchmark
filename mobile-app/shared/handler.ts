@@ -63,6 +63,7 @@ export interface HandlerDeps {
   /** One provider call; the implementation charges budgets. */
   route: RouteFn;
   now?: () => number;
+  signal?: AbortSignal;
 }
 
 export const MAX_REQUEST_BYTES = 16 * 1024;
@@ -110,6 +111,7 @@ export async function handleOutingRequest(body: unknown, deps: HandlerDeps): Pro
     const now = deps.now ?? Date.now;
 
     if (req.action === "compare") {
+      const deadline = AbortSignal.timeout(LIMITS.compareDeadlineMs);
       const comparison = await compareRoutes({
         requestId: req.requestId,
         origin,
@@ -120,6 +122,7 @@ export async function handleOutingRequest(body: unknown, deps: HandlerDeps): Pro
         route: deps.route,
         deadlineAt: now() + LIMITS.compareDeadlineMs,
         now,
+        signal: deps.signal ? AbortSignal.any([deps.signal, deadline]) : deadline,
       });
       return { ok: true, action: "compare", comparison };
     }
@@ -132,6 +135,7 @@ export async function handleOutingRequest(body: unknown, deps: HandlerDeps): Pro
         outwardStopPlaceIds: req.stopPlaceIds,
         placesById,
         route: deps.route,
+        signal: deps.signal,
       });
       return { ok: true, action: "return", route };
     } catch (e) {

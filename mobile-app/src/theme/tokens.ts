@@ -1,56 +1,49 @@
 import { Platform } from "react-native";
 
-/** Trail-map palette: parchment paper, pine ink, sage washes and an ochre trail marker. */
+/** Quiet trail journal: warm parchment, moss green, and soft ochre waymarks. */
 export const colors = {
-  canvas: "#F2EEE5", // parchment
-  surface: "#FBF9F4",
-  surfaceTint: "#EEE9DE",
-  text: "#26302B", // pine ink
-  secondary: "#5B645E",
-  accent: "#3E6A50", // pine
-  accentDark: "#2A4636", // deep forest
-  accentSoft: "#DCE5D6", // sage wash
-  onAccent: "#FFFFFF",
-  sun: "#D9B27C", // ochre trail marker
-  sunSoft: "#F3E3CB",
-  cautionText: "#77461A",
-  cautionBg: "#F3E3CB",
-  cautionStrong: "#E3BE8E",
-  border: "#26302B",
-  hairline: "#E0DACD",
-  disabled: "#9AA39C",
-  rest: "#3E6A50",
-  contour: "#3B5C49", // banner topo lines
+  canvas: "#F3EFE5",
+  surface: "#FBF8F1",
+  surfaceTint: "#EAE6DA",
+  text: "#36483C",
+  secondary: "#5D675B",
+  accent: "#536F50",
+  accentDark: "#435C43",
+  accentSoft: "#E2E8D8",
+  onAccent: "#FAF7ED",
+  sun: "#D7BE92",
+  sunSoft: "#EFE3CC",
+  cautionText: "#745734",
+  cautionBg: "#F0E5D2",
+  cautionStrong: "#E8D5B4",
+  border: "#C7CCBB",
+  hairline: "#DEDCCD",
+  disabled: "#8C9586",
+  rest: "#536F50",
+  contour: "#B4C2A2",
+  glassEdge: "rgba(255, 252, 244, 0.8)",
+  heroStart: "#5A7355",
+  heroEnd: "#4D654C",
 } as const;
 
+export const fonts = { display: "Lora", body: "SourceSans3", strong: "SourceSans3Semibold" } as const;
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-
-export const type = {
-  hero: 34,
-  title: 28,
-  cardTitle: 20,
-  body: 17,
-  support: 15,
-  caption: 13,
-} as const;
-
-export const radius = 18;
+export const type = { hero: 34, title: 28, cardTitle: 22, body: 18, support: 16, caption: 14 } as const;
+export const radius = 20;
 export const minTarget = 48;
-
-/** Soft elevation instead of heavy outlines. */
 export const shadow = Platform.select({
-  ios: { shadowColor: "#2A3A31", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
-  default: { elevation: 2 },
+  ios: { shadowColor: "#4C5743", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 3 } },
+  // Android elevation can leave opaque rectangular patches inside translucent rounded views.
+  default: { boxShadow: "0 3px 12px rgba(76, 87, 67, 0.06)" },
 })!;
 
-/** Muted per-category tiles, like coloured trail blazes (icon contrast ≥ 4.5:1). */
 export const tones = {
-  seat: { bg: "#DDE7D7", fg: "#3F6B45" },
-  cafe: { bg: "#F1DFCF", fg: "#8A4B26" },
-  art: { bg: "#E9DFE8", fg: "#6A4A6E" },
-  library: { bg: "#DCE4EA", fg: "#3D5873" },
-  community: { bg: "#F0DDE0", fg: "#874457" },
-  garden: { bg: "#E4E8D3", fg: "#556B2F" },
-  neutral: { bg: "#ECEAE3", fg: "#4A544E" },
+  seat: { bg: "#E0E7D6", fg: "#4C6544" },
+  cafe: { bg: "#EEE1CE", fg: "#775B3E" },
+  art: { bg: "#E7E1D7", fg: "#665C4F" },
+  library: { bg: "#E1E5D9", fg: "#52604C" },
+  community: { bg: "#ECE1D2", fg: "#725D46" },
+  garden: { bg: "#E4E8D4", fg: "#58663E" },
+  neutral: { bg: "#E9E6DC", fg: "#5B6254" },
 } as const;
 export type Tone = keyof typeof tones;

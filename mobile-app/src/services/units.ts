@@ -15,13 +15,13 @@ export const LIMIT_MIN_FT = 200; // ≈ 61 m (plan range 50–1,000 m)
 export const LIMIT_MAX_FT = 3250; // ≈ 991 m
 export const LIMIT_DEFAULT_FT = 300;
 
-/** Rough time at a relaxed pace (~220 ft/min). An illustration, not a prediction. */
+/** Shared illustration only. It is not a measured or personalized pace. */
+export const ILLUSTRATIVE_PACE_FT_PER_MIN = 150;
 export function walkMinutes(m: number) {
-  return Math.max(1, Math.round(mToFt(m) / 220));
+  return Math.max(1, Math.round(mToFt(m) / ILLUSTRATIVE_PACE_FT_PER_MIN));
 }
 
 export function limitHelper(ft: number) {
-  const lo = Math.max(1, Math.round(ft / 264));
-  const hi = Math.max(lo, Math.round(ft / 150));
-  return lo === hi ? `About a ~${lo} minute walk` : `About a ~${lo}–${hi} minute walk`;
+  const minutes = Math.max(1, Math.round(ft / ILLUSTRATIVE_PACE_FT_PER_MIN));
+  return `~${minutes} min at an assumed ${ILLUSTRATIVE_PACE_FT_PER_MIN} ft/min`;
 }

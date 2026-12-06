@@ -80,11 +80,11 @@ export function routeCardModel(
   let tradeoff: string;
   if (isDirect) {
     tradeoff = analysis.withinMappedPreference
-      ? "The quickest way there, and short enough that you won't need a pause."
-      : "The quickest way there, but there's no bench to stop at along the way.";
+      ? "Within your chosen distance; no rest stop planned."
+      : "Longer than your chosen distance; no rest stop planned.";
   } else {
     const extra = analysis.totalMetres - direct.route.totalMetres;
-    const seats = counted === 1 ? "a bench to pause at" : `${counted} benches to pause at`;
+    const seats = counted === 1 ? "a mapped rest stop" : `${counted} mapped rest stops`;
     const head =
       counted === 0
         ? "None of the stops on this way count as a rest with your current settings."
@@ -100,7 +100,7 @@ export function routeCardModel(
     `${title}. About ${fmtFt(analysis.totalMetres)} in all. Longest stretch without a pause about ` +
     `${fmtFt(analysis.longestMappedStretchMetres)}, ` +
     `${analysis.withinMappedPreference ? "within" : "longer than"} your pause distance. ` +
-    (counted ? `${counted} bench stop${counted === 1 ? "" : "s"}. ` : "No bench stops. ") +
+    (counted ? `${counted} bench stop${counted === 1 ? "" : "s"}. ` : "No rest stop planned. ") +
     "Benches are from map data and aren't confirmed.";
 
   return { id: candidate.id, title, evaluation, countedStops: counted, uncountedStops: uncounted, tradeoff, a11ySummary };
@@ -110,4 +110,13 @@ export function routeCardModel(
 export function destinationLabel(p: Place | undefined, via: { name: string } | null): string {
   if (!via) return placeLabel(p);
   return p ? `${placeLabel(p)}, ${via.name}` : via.name;
+}
+
+/** Deterministic ranking of the candidates actually returned, not a global optimum.
+ * A null recommendation keeps over-limit routes from being presented as a match.
+ */
+export function recommendRoute(models: readonly RouteCardModel[]): RouteCardModel | null {
+  return [...models]
+    .filter((m) => m.evaluation.analysis.withinMappedPreference)
+    .sort((a, b) => a.evaluation.analysis.totalMetres - b.evaluation.analysis.totalMetres || a.id.localeCompare(b.id))[0] ?? null;
 }

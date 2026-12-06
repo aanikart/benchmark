@@ -13,7 +13,7 @@ export function TrailBanner({ height }: { height: number }) {
   // Concentric, slightly irregular contour rings centred off the right edge.
   const cx = w * 0.88;
   const cy = h * 0.32;
-  const rings = [40, 78, 118, 160, 204, 250, 298].map((r, i) => {
+  const rings = [48, 96, 146].map((r, i) => {
     const wob = 6 + i * 2;
     return `M ${cx - r} ${cy} C ${cx - r} ${cy - r * 0.62 - wob}, ${cx + r * 0.7} ${cy - r * 0.8}, ${cx + r} ${cy - wob}
             S ${cx + r * 0.4} ${cy + r * 0.85 + wob}, ${cx - r * 0.3} ${cy + r * 0.7} S ${cx - r} ${cy + wob}, ${cx - r} ${cy} Z`;
@@ -31,7 +31,7 @@ export function TrailBanner({ height }: { height: number }) {
     >
       <Svg width={w} height={h}>
         {rings.map((d, i) => (
-          <Path key={i} d={d} fill="none" stroke={colors.contour} strokeWidth={1.2} opacity={0.9 - i * 0.08} />
+          <Path key={i} d={d} fill="none" stroke={colors.contour} strokeWidth={1} opacity={0.36 - i * 0.06} />
         ))}
         <Path d={trail} fill="none" stroke={colors.sun} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" opacity={0.85} />
         <Circle cx={w * 0.56} cy={h - 18} r={4} fill={colors.sun} opacity={0.85} />

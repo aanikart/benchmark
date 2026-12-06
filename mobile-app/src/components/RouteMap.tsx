@@ -1,6 +1,7 @@
 import { Component } from "react";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { AppText as Text } from "./Typography";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import type { CandidateRoute, Place } from "../../shared/contracts";
 import { placeLabel } from "../features/planner/viewModel";
@@ -16,7 +17,7 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
     if (this.state.failed) {
       return (
         <View style={[styles.map, styles.fallback]}>
-          <Text style={styles.fallbackText}>The map couldn't be shown. The steps below have everything you need.</Text>
+          <Text style={styles.fallbackText}>The map couldn't be shown. Close the map to use the written instructions and planned stops.</Text>
         </View>
       );
     }
@@ -26,8 +27,9 @@ class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 
 /** Supplementary map: every stop here is also in the ordered list below it. */
 export function RouteMap({
-  candidate, placesById, countedByPlace, onStopPress,
+  candidate, placesById, countedByPlace, onStopPress, expanded = false,
 }: {
+  expanded?: boolean;
   candidate: CandidateRoute;
   placesById: ReadonlyMap<string, Place>;
   countedByPlace: ReadonlyMap<string, boolean>;
@@ -45,9 +47,12 @@ export function RouteMap({
   return (
     <MapBoundary>
       <MapView
-        style={styles.map}
+        style={[styles.map, expanded && { height: "100%" }]}
         initialRegion={region}
         key={candidate.id}
+        loadingEnabled
+        loadingBackgroundColor={colors.canvas}
+        loadingIndicatorColor={colors.accent}
         accessibilityLabel="Map of this route. All stops are also listed below."
         toolbarEnabled={false}
         pitchEnabled={false}
