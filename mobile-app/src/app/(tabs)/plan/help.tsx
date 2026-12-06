@@ -23,15 +23,15 @@ const lessons = [
   {
     title: "Make room for a pause",
     icon: "options-outline" as const,
-    text: "Your rest preference is the longest stretch you would like between rests. Backrest and picnic-table settings determine which mapped seats count.",
-    example: "Example preference: 300 ft between planned rests",
+    text: "Your rest preference is the longest stretch you would like between rests. Backrest, armrest and picnic-table settings determine which mapped seats count.",
+    example: "Example preference: 0.06 mi between planned rests",
   },
   {
     title: "Understand the tradeoff",
     icon: "git-compare-outline" as const,
     text: "A longer route may offer shorter stretches between planned rests. Review the longest stretch and the whole distance; open alternatives to compare.",
     example:
-      "Illustration: 600 ft total, two 300 ft stretches, one planned rest",
+      "Illustration: 0.12 mi total, two 0.06 mi stretches, one planned rest",
   },
   {
     title: "Follow, save, and return",

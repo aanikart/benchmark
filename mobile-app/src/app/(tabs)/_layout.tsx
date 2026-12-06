@@ -13,18 +13,18 @@ function GlassTabs({ state, emitter, navigateToTab, insets }: BottomTabBarProps)
     <View style={[styles.position, { bottom: insets.bottom + 10, left: margin, right: margin }]}>
       <GlassSurface material="control" style={styles.bar}>
         {state.routes.map((route, index) => {
-          const selected = index === state.index;
+          if (route.name === "checkins") return null;
+          const selected = index === state.index || (route.name === "saved" && state.routes[state.index].name === "checkins");
           const plan = route.name === "plan";
-          const checkins = route.name === "checkins";
-          const label = plan ? "Plan" : checkins ? "Check-ins" : "My walks";
+          const label = plan ? "Plan" : "My walks";
           return (
-            <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={plan ? "Plan a walk" : checkins ? "Walking check-ins" : "Your saved walks"}
+            <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={plan ? "Plan a walk" : "My walks"}
               accessibilityState={{ selected }} onPress={() => {
                 const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                if (!selected && !event.defaultPrevented) navigateToTab(route.key);
+                if (index !== state.index && !event.defaultPrevented) navigateToTab(route.key);
               }} onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
               style={({ pressed }) => [styles.tab, selected && styles.selected, pressed && { backgroundColor: colors.accentSoft }]}>
-              <Ionicons name={plan ? "trail-sign-outline" : checkins ? "body-outline" : "book-outline"} size={23} color={selected ? colors.accentDark : colors.secondary} />
+              <Ionicons name={plan ? "trail-sign-outline" : "book-outline"} size={23} color={selected ? colors.accentDark : colors.secondary} />
               <AppText style={[styles.label, selected && { color: colors.accentDark }]}>{label}</AppText>
             </Pressable>
           );

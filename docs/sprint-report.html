@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benchmark · Sprint 1 and Sprint 2</title>
+<style>
+@font-face{font-family:Lora;src:url('../mobile-app/assets/fonts/Lora.ttf')}@font-face{font-family:Source;src:url('../mobile-app/assets/fonts/SourceSans3-Regular.otf')}@font-face{font-family:Source;src:url('../mobile-app/assets/fonts/SourceSans3-Semibold.otf');font-weight:600}
+*{box-sizing:border-box}html{background:#dcded4;color:#233e32;font:16px/1.35 Source,Arial,sans-serif}body{margin:0}h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:Lora,Georgia,serif;font-weight:400}h1{font-size:43px;line-height:1.12}h2{font-size:36px;line-height:1.17;margin:9px 0 20px}h3{font-size:22px;line-height:1.25;margin:18px 0 9px}strong,b{font-weight:600}p{margin-bottom:8px}a{color:#26523e;text-underline-offset:2px}.page{position:relative;max-width:816px;margin:22px auto;background:#fffdf7;padding:42px 48px 70px;min-height:1056px;box-shadow:0 1px 11px #5552}.running,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#56665b}.running{border-bottom:1px solid #c9d2c4;padding-bottom:10px;margin-bottom:24px}.running b{color:#274b38}.hero{background:#294b3c;color:#fffaeb;border-radius:17px;padding:18px 25px;display:flex;align-items:center;gap:22px}.hero img{width:92px;height:92px;border-radius:18px}.hero p{margin:8px 0 0;color:#e2e9d9;font-size:17px}.lede{font-size:18px;line-height:1.39;margin:15px 0}.eyebrow{color:#5b6e5b;font-weight:600;font-size:15px;margin:14px 0 4px}.graphic{width:100%;display:block}figcaption,.caption{font-size:14px;color:#566458;margin-top:6px}.rows{border-top:1px solid #c7cfbd}.row{display:grid;grid-template-columns:155px 1fr;gap:15px;padding:8px 0;border-bottom:1px solid #d9ddcf}.row p{margin:0}.callout{padding:14px 18px;border-left:4px solid #9b733d;background:#f4eddd;margin:18px 0 0}.callout p:last-child{margin:0}.phones{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:14px 0 18px}.phones figure{background:#f4f0e6;border-radius:16px;padding:12px 14px}.phones img{display:block;margin:auto;width:100%;max-width:100%;height:240px;object-fit:cover;object-position:50% 0%;border:1px solid #d0d5c8;border-radius:9px}.phones img.homeShot{width:280px;object-position:50% 0}.phones img.benchShot{object-position:50% 51%}.phones figcaption{margin-top:8px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px 25px}.cols h3{font-size:19px;margin:11px 0 4px}.cols p{font-size:15.5px}.evidence{width:100%;border-collapse:collapse;font-size:15px}.evidence th,.evidence td{text-align:left;vertical-align:top;border-bottom:1px solid #d0d7ca;padding:9px 7px}.evidence th{color:#264d39;background:#e9eddf;font-weight:600}.evidence td:first-child{width:27%;font-weight:600}.small{font-size:14px}.footnote{margin-top:12px;color:#526455;font-size:13px}footer{position:absolute;left:48px;right:48px;bottom:24px;border-top:1px solid #cdd3c5;padding-top:8px}code{font-family:monospace;font-size:.86em;overflow-wrap:anywhere}.list{padding-left:20px;margin:5px 0}.list li{margin:4px 0}.label{font-size:14px;letter-spacing:.025em;color:#536555}.nameplate{display:flex;align-items:center;gap:8px}.nameplate img{width:23px;height:23px;border-radius:5px}
+.walkthrough{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}.walkthrough figure{min-width:0}.walkthrough img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid #c8cdbd}.walkthrough figcaption{margin-top:10px}.walkthrough b{display:block;color:#294b3c;font-size:16px;margin-bottom:2px}@media screen and (max-width:650px){.walkthrough{grid-template-columns:1fr}.walkthrough img{max-width:270px;margin:auto}.walkthrough figure{max-width:350px;margin:auto}}.enlarge{display:block}.smallScreen{display:none}@media screen and (max-width:650px){.smallScreen{display:block}}@page{size:letter;margin:0}@media print{html,body{background:white}.page{width:8.5in;height:11in;margin:0;box-shadow:none;break-after:page;page-break-after:always}.page:last-child{break-after:auto}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}@media screen and (max-width:650px){.page{margin:0 0 10px;padding:24px 20px;min-height:0}.hero{padding:18px;gap:12px}.hero img{width:48px;height:48px}h1{font-size:29px}h2{font-size:28px}.row{grid-template-columns:1fr;gap:3px}.cols{grid-template-columns:1fr}.phones{gap:8px}.phones figure{padding:6px}.phones img{width:100%;height:auto}.running{align-items:flex-start}footer{position:static;margin-top:22px}}
+</style></head><body>
+<section class="page">
+<header class="running"><b>Benchmark</b><span>CS 147L · Team 18 · December 6, 2026</span></header>
+<div class="hero"><img src="../mobile-app/assets/images/icon.png" alt="Benchmark bench pin"><div><h1>Sprint 1 and Sprint 2</h1><p>Finding a bench and planning the walk to it</p></div></div>
+<p class="lede">How far will I walk before I can rest? For people managing limited mobility or fatigue, Benchmark compares campus routes using the walking distance and seat support each person chooses.</p>
+<figure><a class="enlarge" href="images/planner-workflow.svg"><img class="graphic" src="images/planner-workflow.svg" alt="Choose places, set rest needs, compare walks, then follow the manual guide."></a><figcaption class="smallScreen">Choose a start and destination, set seat needs and rest spacing, compare walks, then follow the manual guide. Tap the diagram to enlarge.</figcaption></figure>
+<p class="eyebrow">Sprint 1 · November beta</p><h2 style="font-size:23px;margin:8px 0">What the first planner made possible</h2>
+<div class="rows">
+<div class="row"><strong>Find places</strong><p>Search campus landmarks, browse named areas, and choose a mapped arrival point for a building or garden. Downloaded OpenStreetMap places remain available offline.</p></div>
+<div class="row"><strong>Compare walking routes</strong><p>Set rest spacing and seat requirements. Compare a direct openrouteservice walk with a route through one or two eligible seats.</p></div>
+<div class="row"><strong>Inspect the plan</strong><p>Read distances, directions, seat details and source dates. A map, rest timeline, and spoken text give different ways to inspect the same plan.</p></div>
+<div class="row"><strong>Keep an outing</strong><p>Save a named route on the device and record the return arrangement. Walking back triggers a separate return-route calculation.</p></div>
+</div>
+<div class="callout"><p><strong>Feedback that shaped Sprint 2</strong></p><p>Seven of nine peer responses described crowding or overload. Four mentioned help or onboarding. Sprint 2 brings bench discovery and the next planning decision to the front.</p></div>
+<p class="footnote">Repository history through November 17 and the <a href="../notes/current/benchmark-peer-feedback-review.md">peer-feedback ledger</a> establish the beta baseline.</p>
+<footer><span>Development report</span><span>1 / 5</span></footer></section>
+
+<section class="page">
+<header class="running"><b>Benchmark</b><span>Sprint 2 · Product changes</span></header>
+<h2>From a nearby bench to a walk</h2>
+<div class="phones"><figure><img class="homeShot" src="images/sprint2-plan.png" alt="Plan screen with Find a bench, starting point, destination, preferences and voice guide"><figcaption><b>Plan.</b> The main action advances the next missing choice.</figcaption></figure><figure><img class="benchShot" src="images/sprint2-benches.png" alt="Bench finder showing mapped seat features and distances from a named landmark"><figcaption><b>Find a bench.</b> Results use the selected landmark as their distance reference.</figcaption></figure></div>
+<div class="cols">
+<div><h3>Choose a seat</h3><p>The skippable walkthrough opens rest preferences or bench discovery. Set a distance in miles and require a backrest, armrests, or both. The app remembers these choices. Find seats around a landmark, inspect one, and plan a walk to it.</p></div>
+<div><h3>Decide on a route</h3><p>Switch between direct and bench routes on the map before choosing. Compare total miles and the longest gap between matching seats. If every walk exceeds the preference, the app shows the over-limit stretches. Downloaded paths also work offline.</p></div>
+<div><h3>Ask the walk guide</h3><p>Ask where to find a bench near a landmark, which route fits, or what settings are active. The Realtime model interprets the question. The app uses its catalog and current plan to display and read the answer. Three tappable questions work offline.</p></div>
+<div><h3>Follow and revisit</h3><p>Advance the guide one instruction at a time. See the planned distance to the next eligible rest, hear a step, inspect the map or save the walk. Animated progress follows manual input and respects Reduce Motion.</p></div>
+</div>
+<h3>What else landed during Sprint 2</h3>
+<p>My walks separates reusable plans from dated walks the user confirms taking. Selected journal notes support Supabase backup, retry and conflict review. Earlier Sprint 2 work added local video import and capture, repeat setup, paired replay and bookmarks. Walk entries offer manual playback and notes. An earlier browser pose experiment was removed from the playback interface.</p>
+<p class="footnote">Phone views · <a href="images/walk-onboarding.png">Onboarding</a> · <a href="images/bench-location.png">Bench location</a> · <a href="images/route-map-comparison.png">Map comparison</a> · <a href="images/voice-bench-answer.png">Voice result</a> · <a href="images/walk-guide.png">Walk guide</a>. The app icon appears on the <a href="images/app-splash.png">launch screen</a> and beside Benchmark on the <a href="images/app-home.png">Plan screen</a>.</p>
+<footer><span>Features and accomplishments</span><span>2 / 5</span></footer></section>
+
+<section class="page">
+<header class="running"><b>Benchmark</b><span>Sprint 2 · Using the app</span></header>
+<h2>Plan around your next rest</h2>
+<p class="lede">The introduction leads into the choice of walking distance and the seat features you need. Each route then shows its longest stretch between suitable rests.</p>
+<div class="walkthrough">
+<figure><img src="images/walk-onboarding.png" alt="First-run introduction with actions to set preferences or browse benches"><figcaption><b>Set up the walk</b>Enter miles, or choose minutes and an assumed pace. The walkthrough can be skipped and reopened from Plan.</figcaption></figure>
+<figure><img src="images/route-map-comparison.png" alt="Map comparing a direct walk with a route via seating, showing its longest stretch and total mileage"><figcaption><b>Compare the paths</b>Switch routes on the map. Here, the bench option has a 0.19 mi stretch and a 0.37 mi total.</figcaption></figure>
+<figure><img src="images/walk-guide.png" alt="Manual guide showing turn direction, next planned bench, and buttons for step navigation and spoken instructions"><figcaption><b>Follow one step</b>On this separate example walk, the guide names Bench by McCullough as the next rest. Read or listen, then advance.</figcaption></figure>
+</div>
+<div class="callout"><p><strong>When no mapped seat meets a preference</strong></p><p>The current campus catalog includes benches with documented backrests. It has no eligible seat with documented armrests. If armrests are required, Finder explains the empty result and the planner still evaluates the direct walk against the chosen distance.</p></div>
+<footer><span>Onboarding, route choice and manual guidance</span><span>3 / 5</span></footer></section>
+
+<section class="page">
+<header class="running"><b>Benchmark</b><span>Sprint 2 · Route evidence</span></header>
+<h2>What changes when you add a bench?</h2>
+<p class="lede">In a live routing request from Coupa Cafe to The Burghers of Calais, a bench added about 0.014 miles and shortened the longest stretch from 0.36 to 0.19 miles.</p>
+<figure><a class="enlarge" href="images/walk-comparison.svg"><img src="images/walk-comparison.svg" class="graphic" alt="Direct walk of 0.36 miles. Via a bench, walk 0.19 miles, pause, then walk 0.18 miles. Total about 0.37 miles."></a><figcaption>The test requested a maximum stretch of about 0.093 miles. Both options exceeded it. The app rounds the display and compares the unrounded path lengths.</figcaption></figure>
+<h3>How the planner reaches that decision</h3>
+<a class="enlarge" href="images/route-data-flow.svg"><img src="images/route-data-flow.svg" class="graphic" alt="OpenStreetMap seat tags and preferences combine with live or stored walking paths to produce route choices and a selected walk."></a>
+<div class="rows">
+<div class="row"><strong>Route geometry</strong><p>Online, the service requests walking paths from openrouteservice. Offline, A* follows connected OpenStreetMap paths from a bundled extract of 7,440 points and 1,780 ways.</p></div>
+<div class="row"><strong>Rest spacing</strong><p>Only seats documented with the requested support count. Both sources require an intermediate bench within about 0.0062 miles of its routed point. Excluding one joins the adjacent stretches before the app rechecks the preference.</p></div>
+<div class="row"><strong>Limits of the map</strong><p>A search tests up to five outward candidates, including the direct walk. Closures, occupied benches and the approach from a path to a seat are unverified. Endpoint offsets are separate from routed walking distance.</p></div>
+</div>
+<p class="footnote">Route distances from the December 6 live service test. <a href="https://www.openstreetmap.org/copyright">Map data © OpenStreetMap contributors, ODbL 1.0.</a></p>
+<footer><span>Live example and component flow</span><span>4 / 5</span></footer></section>
+
+<section class="page">
+<header class="running"><b>Benchmark</b><span>Sprint 2 · Verification and delivery</span></header>
+<h2>What was checked</h2>
+<table class="evidence"><thead><tr><th>Course expectation</th><th>Implementation and evidence</th></tr></thead><tbody>
+<tr><td>Navigation and layout</td><td>Plan and My walks tabs contain task stacks. Place details, settings, and save sheets preserve the current draft. Phone-sized browser and Android emulator runs went from a filtered seat to its route and guide.</td></tr>
+<tr><td>Interactivity and libraries</td><td>Seat filters, manual step progress, voice questions, and stop previews update visible state. Turf supplies geometry operations, TanStack Query handles requests, and React Native SVG draws the route graphics.</td></tr>
+<tr><td>External APIs</td><td>Three campus route scenarios used 18 live openrouteservice calls. Synthesized speech passed through both browser and Android microphone capture. The live gpt-realtime-2.1 request identified a backrest near Green Library, 0.18 miles from the landmark.</td></tr>
+<tr><td>Supabase database</td><td>The app backed up a selected walk note and read it from local Supabase. Separate account tests verified updates, deletion, conflicts and owner isolation. The configured hosted project failed DNS.</td></tr>
+<tr><td>Access and identity</td><td>A skippable first-run introduction and named controls explain how to set miles and seat support. Filter state, text equivalents and reduced-motion progress support accessible navigation. The custom marks were checked in circular and rounded masks and at small launcher sizes.</td></tr>
+<tr><td>Standalone delivery</td><td id="delivery">Built an ARM64 Android APK with bundled maps and installed it on an emulator. The iOS Hermes export and native prebuild passed. An iOS binary needs a newer Xcode or access to the course EAS project.</td></tr>
+</tbody></table>
+<h3>Revisions after adversarial review</h3>
+<ul class="list small"><li>At Hoover Institution Library &amp; Archives, the nearest path was isolated. The planner now finds a connected path within the permitted approach distance.</li>
+<li>Seat rows label straight-line distances and identify their landmark. Route cards distinguish approach gaps from path distances. The ribbon highlights only over-limit stretches.</li>
+<li>Small-phone review kept onboarding actions in reach and shortened diagram labels. Emulator testing exposed an Android release crash and an interrupted first microphone prompt. Both were corrected.</li></ul>
+<p class="footnote" id="checks">TypeScript and 226 tests across 29 suites passed. Physical-device VoiceOver and TalkBack walkthroughs remain open.</p>
+<p class="footnote">References · <a href="https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/">Expo icon and splash guide</a> · <a href="https://www.figma.com/community/file/1637141012732584189">Figma community template</a> · <a href="https://github.com/expo/expo/issues/39601">Expo template specification</a> · <a href="https://developers.openai.com/api/docs/models/gpt-realtime-2.1">Realtime model</a>. The Figma page returned HTTP 403. Artwork follows Expo’s published template frames.</p>
+<footer><span>December 6, 2026</span><span>5 / 5</span></footer></section>
+</body></html>

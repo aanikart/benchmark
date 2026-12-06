@@ -12,18 +12,22 @@ const edit = {
   type: "applyPreferences" as const,
   ft: 450,
   requireBackrest: true,
+  requireArmrests: true,
   allowPicnicTables: true,
   timePreference: { minutes: 3, feetPerMinute: 150 },
 };
 test("committing a preference draft changes all values atomically and invalidates stale routes", () => {
-  const s = plannerReducer(ready(), edit);
+  const previous = plannerReducer(ready(), { type: "togglePreview", placeId: "node/55" });
+  const s = plannerReducer(previous, edit);
   expect(s).toMatchObject({
     limitFt: 450,
     requireBackrest: true,
+    requireArmrests: true,
     allowPicnicTables: true,
     timePreference: edit.timePreference,
     submitted: null,
     selectedRouteId: null,
+    previewWithout: [],
     originId: "node/1",
     destinationId: "node/2",
   });

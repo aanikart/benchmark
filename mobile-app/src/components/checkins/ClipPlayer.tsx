@@ -7,7 +7,6 @@ export interface ClipHandle {
 }
 export interface ClipProps {
   uri: string;
-  allowPose?: boolean;
   onDuration?: (d: number) => void;
   onTime?: (t: number) => void;
   onError?: () => void;

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="212" viewBox="0 0 880 212" role="img" aria-labelledby="title desc">
+  <title id="title">How Benchmark builds a bench-aware walk</title>
+  <desc id="desc">OpenStreetMap seat tags and personal preferences determine eligible seats. Live openrouteservice paths, or stored campus paths when service is unavailable, supply walking geometry. The planner compares distances between stops and total route length, and presents the selected route with steps and mapped rests.</desc>
+  <rect width="880" height="212" rx="18" fill="#F5F2E9"/>
+  <!-- The connector has its own gutter between columns. -->
+  <g fill="none" stroke="#73866F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M302 57h22q7 0 7 7v84q0 7-7 7h-22m29-49h31m-7-6 7 6-7 6M593 106h43m-7-6 7 6-7 6"/>
+  </g>
+  <g stroke="#C4CEBA" stroke-width="1.4" fill="#FCFBF6">
+    <rect x="17" y="17" width="284" height="80" rx="14"/>
+    <rect x="17" y="115" width="284" height="80" rx="14"/>
+    <rect x="369" y="50" width="222" height="112" rx="14"/>
+  </g>
+  <rect x="643" y="50" width="220" height="112" rx="14" fill="#294C3C"/>
+  <g fill="none" stroke="#42644A" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m34 59 25-5 6 3-26 6zm2-12 23-5v6l-23 5zm5 17v6m17-10v6"/>
+    <path d="m34 165 8-17 8 7 13-15m-7 0h7v7"/>
+    <circle cx="34" cy="165" r="2.6" fill="#42644A"/>
+  </g>
+  <g fill="none" stroke="#42644A" stroke-width="2.5" stroke-linecap="round">
+    <path d="M391 76h27m-27 8h17m-17 8h22"/>
+  </g>
+  <g fill="none" stroke="#F2C98C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M668 92V72h18l-4 5 4 5h-18"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="23" fill="#253F32">
+    <text x="79" y="43">Eligible seats</text>
+    <text x="79" y="141">Walking paths</text>
+    <text x="428" y="92">Route choices</text>
+    <text x="698" y="92" fill="#FFF5DC">Selected walk</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4B5D4E">
+    <text x="79" y="66">OpenStreetMap tags</text>
+    <text x="79" y="86">and seat preferences</text>
+    <text x="79" y="164">Live openrouteservice or</text>
+    <text x="79" y="184">stored campus paths</text>
+    <text x="391" y="122">Distance between rests</text>
+    <text x="391" y="144">and total route length</text>
+    <g fill="#F5F1E3">
+      <text x="667" y="122">Walking steps and</text>
+      <text x="667" y="144">planned rest stops</text>
+    </g>
+  </g>
+</svg>

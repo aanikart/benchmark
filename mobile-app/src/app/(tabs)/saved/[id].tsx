@@ -1,8 +1,15 @@
+import { useWalkEntries } from "../../../services/journal/hooks";
+import { dateLabel } from "../../../services/journal/types";
 import { Screen } from "../../../components/Glass";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  Stack,
+  useLocalSearchParams,
+  usePreventRemove,
+  useRouter,
+} from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
   AppText as Text,
   AppTextInput as TextInput,
@@ -17,6 +24,7 @@ import {
   SecondaryButton,
   SectionLabel,
   StatusBadge,
+  TextButton,
 } from "../../../components/ui";
 import { ageLabel, outingView } from "../../../features/outings/outingView";
 import { usePlanner } from "../../../features/planner/PlannerContext";
@@ -29,7 +37,7 @@ import {
   validateName,
 } from "../../../services/localStore";
 import { newRequestId } from "../../../services/outingApi";
-import { fmtFt, mToFt } from "../../../services/units";
+import { fmtLimit, fmtMiles, mToFt } from "../../../services/units";
 import { colors, minTarget, radius, space, type } from "../../../theme/tokens";
 
 export default function SavedOutingDetail() {
@@ -41,15 +49,71 @@ export default function SavedOutingDetail() {
     queryKey: ["saved", OWNER, id],
     queryFn: () => getOuting(id!),
     enabled: !!id,
+    networkMode: "always",
   });
+  const journal = useWalkEntries();
+  const [dismissed, setDismissed] = useState(false);
+  const prior = journal.entries.find(
+    (entry) => entry.planId === id && entry.note.trim(),
+  );
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const operation = useRef(false);
+  const baseline = useRef<{ id: string; name: string; note: string } | null>(
+    null,
+  );
+  const dirty =
+    !!baseline.current &&
+    (name !== baseline.current.name || note !== baseline.current.note);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  const disablePrevention = usePreventRemove(
+    (dirty || saving || deleting) && !leaving,
+    ({ repeat }) => {
+      if (operation.current) return;
+      const discard = () => {
+        setLeaving(true);
+        repeat();
+      };
+      if (Platform.OS === "web") {
+        if (
+          window.confirm(
+            "Discard your unsaved plan changes? The saved plan will remain.",
+          )
+        )
+          discard();
+      } else {
+        Alert.alert(
+          "Discard unsaved plan changes?",
+          "The saved plan will remain.",
+          [
+            { text: "Keep editing", style: "cancel" },
+            { text: "Discard changes", style: "destructive", onPress: discard },
+          ],
+        );
+      }
+    },
+  );
 
   useEffect(() => {
-    if (q.data) {
+    setDismissed(false);
+    setConfirmingDelete(false);
+    setStatus(null);
+    setLeaving(false);
+  }, [id]);
+
+  useEffect(() => {
+    if (q.data && (baseline.current?.id !== q.data.id || !dirtyRef.current)) {
+      baseline.current = {
+        id: q.data.id,
+        name: q.data.name,
+        note: q.data.note,
+      };
       setName(q.data.name);
       setNote(q.data.note);
     }
@@ -72,7 +136,7 @@ export default function SavedOutingDetail() {
               <SecondaryButton label="Retry" onPress={() => q.refetch()} />
             }
           >
-            Couldn't read this saved walk. Try again; it has not been deleted.
+            Couldn't read this saved plan. Try again; it has not been deleted.
           </Notice>
         </View>
       </Screen>
@@ -83,11 +147,13 @@ export default function SavedOutingDetail() {
       <Screen mood="sand">
         <View style={styles.center}>
           <Text style={styles.body}>
-            This outing is no longer saved on this device.
+            This plan is no longer saved on this device.
           </Text>
           <SecondaryButton
             label="Back to your walks"
-            onPress={() => router.back()}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/saved")
+            }
           />
         </View>
       </Screen>
@@ -98,7 +164,7 @@ export default function SavedOutingDetail() {
       <Screen mood="sand">
         <View style={styles.center}>
           <Text style={styles.body}>
-            This outing was saved by a different app version. Update the app to
+            This plan was saved by a different app version. Update the app to
             open it.
           </Text>
         </View>
@@ -108,47 +174,53 @@ export default function SavedOutingDetail() {
 
   const s = row.snapshot;
   const v = outingView(s);
-  const limitFt = Math.round(mToFt(s.prefs.maxStretchM));
+  const limitFt = mToFt(s.prefs.maxStretchM);
   const origin = v.placesById.get(s.originPlaceId);
   const destination = v.placesById.get(s.destinationPlaceId);
-  const dirty = name !== row.name || note !== row.note;
-
   const saveText = async () => {
+    if (operation.current) return;
+    operation.current = true;
+    setSaving(true);
     try {
       await updateOutingText(row.id, name, note);
+      baseline.current = { id: row.id, name: name.trim(), note };
+      dirtyRef.current = false;
+      setName(name.trim());
       await queryClient.invalidateQueries({ queryKey: ["saved", OWNER] });
       setStatus("Changes saved on this device.");
     } catch {
       setStatus("Couldn't save changes on this device.");
+    } finally {
+      operation.current = false;
+      setSaving(false);
     }
   };
 
   const remove = async () => {
+    if (operation.current) return;
+    operation.current = true;
     setDeleting(true);
     setStatus(null);
     try {
       await deleteOuting(row.id);
       await queryClient.invalidateQueries({ queryKey: ["saved", OWNER] });
+      setLeaving(true);
+      disablePrevention();
       router.replace("/saved");
     } catch {
       setStatus(
-        "Couldn't delete this walk. Your saved walk is still available; please try again.",
+        "Couldn't delete this plan. Your saved plan is still available; please try again.",
       );
     } finally {
+      operation.current = false;
       setDeleting(false);
     }
   };
 
   // A refresh builds a new comparison; it never silently alters this saved plan.
+  const prepare = () => dispatch({ type: "restorePlan", snapshot: s });
   const refresh = () => {
-    dispatch({ type: "setLimit", ft: limitFt });
-    dispatch({ type: "setRequireBackrest", value: s.prefs.requireBackrest });
-    dispatch({
-      type: "setAllowPicnicTables",
-      value: s.prefs.allowPicnicTables,
-    });
-    dispatch({ type: "setOrigin", id: s.originPlaceId });
-    dispatch({ type: "setDestination", id: s.destinationPlaceId });
+    prepare();
     dispatch({ type: "submit", requestId: newRequestId() });
     router.navigate("/plan/compare");
   };
@@ -156,15 +228,59 @@ export default function SavedOutingDetail() {
   return (
     <Screen mood="sand">
       <ScrollView
+        pointerEvents={saving || deleting ? "none" : "auto"}
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Stack.Screen options={{ title: "A kept walk" }} />
+        <Stack.Screen options={{ title: "Saved plan" }} />
         <Text accessibilityRole="header" style={{ fontSize: type.title }}>
           {row.name}
         </Text>
 
+        {prior && !dismissed ? (
+          <Box style={{ gap: space.md }}>
+            <Text accessibilityRole="header" style={styles.cardTitle}>
+              Your note from {dateLabel(prior.walkDate)}
+            </Text>
+            <Text selectable style={styles.body}>
+              {prior.note}
+            </Text>
+            {prior.routeChanged ? (
+              <Text style={styles.support}>
+                You reported changing the route on that walk.
+              </Text>
+            ) : null}
+            <Text style={styles.support}>
+              Your preferences stay the same until you change them.
+            </Text>
+            <SecondaryButton
+              label="Keep my preferences and plan again"
+              onPress={refresh}
+            />
+            <SecondaryButton
+              label="Review rest preferences"
+              onPress={() => {
+                prepare();
+                router.push({
+                  pathname: "/plan/preferences",
+                  params: { returnTo: "plan" },
+                });
+              }}
+            />
+            <TextButton
+              label="Dismiss this reminder"
+              onPress={() => setDismissed(true)}
+            />
+          </Box>
+        ) : null}
+        <SecondaryButton
+          label="Add a walk note"
+          icon="create-outline"
+          onPress={() =>
+            router.push({ pathname: "/walks/new", params: { planId: row.id } })
+          }
+        />
         <Notice
           icon="leaf-outline"
           action={
@@ -175,8 +291,9 @@ export default function SavedOutingDetail() {
             />
           }
         >
-          Kept {ageLabel(row.savedAt)}. This is the walk as you planned it, and
-          benches or paths may have changed since.
+          Plan saved {ageLabel(row.savedAt)}; this is not a walk date. This is
+          the route as you planned it, and benches or paths may have changed
+          since.
         </Notice>
 
         <Box style={{ gap: space.sm }}>
@@ -185,11 +302,14 @@ export default function SavedOutingDetail() {
             <StatusBadge fits={v.outward.analysis.withinMappedPreference} />
           </View>
           <Text style={styles.body}>
-            ≈ {fmtFt(v.outward.analysis.totalMetres)} · longest gap ≈{" "}
-            {fmtFt(v.outward.analysis.longestMappedStretchMetres)} · limit{" "}
-            {limitFt} ft
+            ≈ {fmtMiles(v.outward.analysis.totalMetres)} · longest gap ≈{" "}
+            {fmtMiles(v.outward.analysis.longestMappedStretchMetres)} · limit{" "}
+            {fmtLimit(limitFt)}
           </Text>
         </Box>
+        {s.prefs.requireArmrests || s.prefs.requireBackrest ? <Text style={styles.support}>
+          Planned rests require {[s.prefs.requireBackrest && "a mapped backrest", s.prefs.requireArmrests && "mapped armrests"].filter(Boolean).join(" and ")}.
+        </Text> : null}
         <RouteTimeline
           candidate={s.outward}
           evaluation={v.outward}
@@ -207,8 +327,8 @@ export default function SavedOutingDetail() {
                 <StatusBadge fits={v.back.analysis.withinMappedPreference} />
               </View>
               <Text style={styles.body}>
-                ≈ {fmtFt(v.back.analysis.totalMetres)} · longest gap ≈{" "}
-                {fmtFt(v.back.analysis.longestMappedStretchMetres)}
+                ≈ {fmtMiles(v.back.analysis.totalMetres)} · longest gap ≈{" "}
+                {fmtMiles(v.back.analysis.longestMappedStretchMetres)}
               </Text>
             </Box>
             <RouteTimeline
@@ -227,15 +347,15 @@ export default function SavedOutingDetail() {
               </View>
               <Text style={styles.body}>
                 ≈{" "}
-                {fmtFt(
+                {fmtMiles(
                   v.outward.analysis.totalMetres + v.back.analysis.totalMetres,
                 )}{" "}
                 there and back · longest gap ≈{" "}
-                {fmtFt(Math.max(...v.completeStretches))}
+                {fmtMiles(Math.max(...v.completeStretches))}
               </Text>
               <Text style={styles.support}>
                 Stretches between rests:{" "}
-                {v.completeStretches.map((m) => `≈ ${fmtFt(m)}`).join(" · ")}.
+                {v.completeStretches.map((m) => `≈ ${fmtMiles(m)}`).join(" · ")}.
                 No rest is counted at the destination, so the last stretch in
                 and the first stretch out add up.
               </Text>
@@ -252,18 +372,20 @@ export default function SavedOutingDetail() {
           </Box>
         )}
 
-        <SectionLabel>Its name and your note</SectionLabel>
+        <SectionLabel>Plan name and reminder</SectionLabel>
         <TextInput
+          editable={!saving && !deleting}
           value={name}
           onChangeText={(t) => {
             setName(t);
             setStatus(null);
           }}
           maxLength={80}
-          accessibilityLabel="Name of this walk"
+          accessibilityLabel="Plan name"
           style={styles.input}
         />
         <TextInput
+          editable={!saving && !deleting}
           value={note}
           onChangeText={(t) => {
             setNote(t);
@@ -271,15 +393,16 @@ export default function SavedOutingDetail() {
           }}
           maxLength={LIMITS.maxNoteLength}
           multiline
-          placeholder="Private note (optional)"
+          placeholder="Plan note (optional)"
           placeholderTextColor={colors.secondary}
-          accessibilityLabel="Private note, optional"
+          accessibilityLabel="Plan note, optional"
           style={[styles.input, { minHeight: 96, textAlignVertical: "top" }]}
         />
         {dirty ? (
           <PrimaryButton
             label="Save changes"
-            disabled={!validateName(name)}
+            disabled={!validateName(name) || deleting}
+            busy={saving}
             onPress={saveText}
           />
         ) : null}
@@ -289,32 +412,32 @@ export default function SavedOutingDetail() {
           </Text>
         ) : null}
 
-        <Text style={styles.support}>Kept on this device for now.</Text>
+        <Text style={styles.support}>Plan saved on this device.</Text>
         {confirmingDelete ? (
           <Box style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={styles.cardTitle}>
-              Delete this saved walk?
+              Delete this saved plan?
             </Text>
             <Text style={styles.support}>
-              This removes the saved plan and your notes from this device. This
-              cannot be undone.
+              This removes this plan and its plan note. Walk entries and
+              recordings remain. This cannot be undone.
             </Text>
             <SecondaryButton
-              label={deleting ? "Deleting…" : "Delete saved walk"}
+              label={deleting ? "Deleting…" : "Delete saved plan"}
               icon="trash-outline"
               tone="danger"
               disabled={deleting}
               onPress={remove}
             />
             <SecondaryButton
-              label="Keep saved walk"
+              label="Keep saved plan"
               disabled={deleting}
               onPress={() => setConfirmingDelete(false)}
             />
           </Box>
         ) : (
           <SecondaryButton
-            label="Delete walk"
+            label="Delete saved plan"
             icon="trash-outline"
             tone="danger"
             onPress={() => setConfirmingDelete(true)}

@@ -13,8 +13,8 @@ export default function SavedLayout() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Your walks" }} />
-      <Stack.Screen name="[id]" options={{ title: "A kept walk" }} />
+      <Stack.Screen name="index" options={{ title: "My walks" }} />
+      <Stack.Screen name="[id]" options={{ title: "Saved plan" }} />
     </Stack>
   );
 }

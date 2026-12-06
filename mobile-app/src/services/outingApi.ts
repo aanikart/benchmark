@@ -9,6 +9,9 @@ import {
 } from "../../shared/contracts";
 import type { CandidateRoute, Catalog, Comparison, SeatingPrefs } from "../../shared/contracts";
 import { normalizeOverpass } from "../../shared/normalizeOverpass";
+import { compareRoutes, routeReturn } from "../../shared/compareSearch";
+import { OutingError, RouteRejection } from "../../shared/contracts";
+import { routeCampusPaths } from "./campusPaths";
 import { QUERY_VERSION } from "../../shared/region";
 
 export const REGION_ID = "stanford";
@@ -120,7 +123,7 @@ export async function fetchPlaces(signal?: AbortSignal): Promise<CatalogResult> 
   try {
     const json = await post({ action: "places", regionId: REGION_ID }, signal, 5_000);
     const parsed = z.object({ ok: z.literal(true), catalog: catalogSchema, routingAvailable: z.boolean().optional() }).parse(json);
-    return { catalog: parsed.catalog, serviceIssue: parsed.routingAvailable === false ? "Walking routes are not configured yet." : null };
+    return { catalog: parsed.catalog, serviceIssue: parsed.routingAvailable === false ? "Live routing is unavailable." : null };
   } catch (e) {
     if (signal?.aborted) throw cancelled();
     return { catalog: bundledCatalog(), serviceIssue: e instanceof ApiError ? e.message : "Couldn't load updated places. Please retry." };
@@ -129,24 +132,74 @@ export async function fetchPlaces(signal?: AbortSignal): Promise<CatalogResult> 
 
 export type Endpoint = { placeId: string };
 
+interface RouteSources {
+  catalog?: Catalog;
+  preferDownloaded?: boolean;
+}
+
+async function withCampusFallback<T>(
+  online: () => Promise<T>,
+  local: () => Promise<T>,
+  sources: RouteSources,
+  signal?: AbortSignal,
+) {
+  if (signal?.aborted) throw cancelled();
+  if (!sources.preferDownloaded) {
+    try { return await online(); }
+    catch (error) {
+      if (signal?.aborted) throw cancelled();
+      if (!(error instanceof ApiError) || !["SERVICE_NOT_CONFIGURED", "SOURCE_UNAVAILABLE", "RATE_LIMITED"].includes(error.code)) throw error;
+    }
+  }
+  try { return await local(); }
+  catch (error) {
+    if (signal?.aborted) throw cancelled();
+    if (error instanceof OutingError) throw new ApiError(error.code, error.message, undefined, error.failedEndpoints);
+    if (error instanceof RouteRejection) throw new ApiError("NO_ROUTABLE_POINT", "These points do not connect on the downloaded campus paths.");
+    throw error;
+  }
+}
+
+function endpoints(origin: Endpoint, destination: Endpoint, catalog: Catalog) {
+  const placesById = new Map(catalog.places.map(p => [p.id, p]));
+  const start = placesById.get(origin.placeId)?.routingPoint;
+  const end = placesById.get(destination.placeId)?.routingPoint;
+  if (!start || !end) throw new ApiError("NO_ROUTABLE_POINT", "Choose a starting point and destination from the campus catalog.");
+  return { origin: start, destination: end, placesById };
+}
+
 export async function fetchComparison(
   input: { requestId: string; origin: Endpoint; destination: Endpoint; prefs: SeatingPrefs },
-  signal?: AbortSignal,
+  signal?: AbortSignal, sources: RouteSources = {},
 ): Promise<Comparison> {
-  const json = await post({ action: "compare", regionId: REGION_ID, ...input }, signal);
-  const parsed = z.object({ ok: z.literal(true), comparison: comparisonSchema }).safeParse(json);
-  if (!parsed.success) throw new ApiError("SOURCE_UNAVAILABLE", "The route service sent an unexpected response.");
-  return parsed.data.comparison;
+  return withCampusFallback(async () => {
+    const json = await post({ action: "compare", regionId: REGION_ID, ...input }, signal);
+    const parsed = z.object({ ok: z.literal(true), comparison: comparisonSchema }).safeParse(json);
+    if (!parsed.success) throw new ApiError("SOURCE_UNAVAILABLE", "The route service sent an unexpected response.");
+    return parsed.data.comparison;
+  }, () => {
+    const catalog = sources.catalog ?? bundledCatalog();
+    return compareRoutes({
+      ...endpoints(input.origin, input.destination, catalog), requestId: input.requestId,
+      places: catalog.places, catalogFetchedAt: catalog.fetchedAt,
+      prefs: input.prefs, route: routeCampusPaths, signal,
+    });
+  }, sources, signal);
 }
 
 export async function fetchReturn(
   input: { requestId: string; origin: Endpoint; destination: Endpoint; stopPlaceIds: readonly string[] },
-  signal?: AbortSignal,
+  signal?: AbortSignal, sources: RouteSources = {},
 ): Promise<CandidateRoute> {
-  const json = await post({ action: "return", regionId: REGION_ID, ...input }, signal);
-  const parsed = z.object({ ok: z.literal(true), route: candidateRouteSchema }).safeParse(json);
-  if (!parsed.success) throw new ApiError("SOURCE_UNAVAILABLE", "The route service sent an unexpected response.");
-  return parsed.data.route;
+  return withCampusFallback(async () => {
+    const json = await post({ action: "return", regionId: REGION_ID, ...input }, signal);
+    const parsed = z.object({ ok: z.literal(true), route: candidateRouteSchema }).safeParse(json);
+    if (!parsed.success) throw new ApiError("SOURCE_UNAVAILABLE", "The route service sent an unexpected response.");
+    return parsed.data.route;
+  }, () => routeReturn({
+    ...endpoints(input.origin, input.destination, sources.catalog ?? bundledCatalog()),
+    outwardStopPlaceIds: input.stopPlaceIds, route: routeCampusPaths, signal,
+  }), sources, signal);
 }
 
 export function newRequestId() {

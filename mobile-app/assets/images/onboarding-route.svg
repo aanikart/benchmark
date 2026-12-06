@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="294" viewBox="0 0 480 147" role="img" aria-labelledby="title description">
+  <title id="title">A walk with a bench along the way</title>
+  <desc id="description">A path winds from a round starting point to a park bench, then to a destination flag.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="480" height="147" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="#E6E9D9" d="M0 0h480v147H0z"/>
+    <path fill="#D6E0CA" d="M0 61c59-7 63-56 122-49 31 4 46 4 76-12H0zm480 60c-49-10-79-14-108-4-22 8-33 20-66 30h174z"/>
+    <path d="M-6 52c45 0 67-42 107-45m282 139q41-25 101-16" fill="none" stroke="#BECDB5" stroke-width="1.6"/>
+    <!-- The path stays below the bench and ends at the foot of the flag. -->
+    <path d="M55 104c48 0 47-48 92-48 35 0 50 39 95 39 44 0 60-40 94-40 29 0 42 11 68 11" fill="none" stroke="#F9F5E3" stroke-width="14" stroke-linecap="round"/>
+    <path d="M55 104c48 0 47-48 92-48 35 0 50 39 95 39 44 0 60-40 94-40 29 0 42 11 68 11" fill="none" stroke="#466951" stroke-width="4.3" stroke-linecap="round"/>
+    <circle cx="55" cy="104" r="10" fill="#F7F3DB" stroke="#294C3C" stroke-width="3"/>
+    <circle cx="55" cy="104" r="3.7" fill="#294C3C"/>
+    <circle cx="242" cy="95" r="6.7" fill="#EDB977" stroke="#294C3C" stroke-width="2.6"/>
+    <g stroke="#294C3C" stroke-linejoin="round" stroke-linecap="round">
+      <path d="m223 46 34-6 1 9-34 7z" fill="#E7AB69" stroke-width="2.6"/>
+      <path d="m221 61 38-8 9 5-39 9z" fill="#F5D39B" stroke-width="2.6"/>
+      <path d="M230 68v8m30-14v8" fill="none" stroke-width="4"/>
+    </g>
+    <g fill="none" stroke="#294C3C" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M404 66V31"/>
+      <path d="M404 31c7-4 13-4 23 0l-5 7 4 7c-9-4-15-3-22 0z" fill="#EDB977"/>
+    </g>
+    <circle cx="404" cy="66" r="4.6" fill="#294C3C"/>
+  </g>
+</svg>

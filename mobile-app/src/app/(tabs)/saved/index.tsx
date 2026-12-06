@@ -1,5 +1,9 @@
+import { CloudLink } from "../../../components/cloud/CloudLink";
 import { Screen } from "../../../components/Glass";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useWalkEntries } from "../../../services/journal/hooks";
+import { dateLabel, feelings } from "../../../services/journal/types";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
@@ -23,79 +27,146 @@ import { ageLabel, outingView } from "../../../features/outings/outingView";
 import { OWNER } from "../../../features/planner/queries";
 import { listOutings } from "../../../services/localStore";
 import type { SavedOutingRow } from "../../../services/localStore";
-import { fmtFt, mToFt } from "../../../services/units";
+import { fmtLimit, fmtMiles, mToFt } from "../../../services/units";
 import { colors, space, type } from "../../../theme/tokens";
 
 export default function SavedOutings() {
   const router = useRouter();
-  const q = useQuery({ queryKey: ["saved", OWNER], queryFn: listOutings });
-
-  if (q.isPending)
-    return (
-      <Screen mood="sand">
-        <View style={styles.empty}>
-          <ActivityIndicator color={colors.accent} />
-          <Text style={styles.support}>Opening your walking journal…</Text>
-        </View>
-      </Screen>
-    );
-
-  if (q.isError) {
-    return (
-      <Screen mood="sand">
-        <View style={styles.empty}>
-          <Notice
-            action={
-              <SecondaryButton label="Retry" onPress={() => q.refetch()} />
-            }
-          >
-            Couldn't read saved outings on this device.
-          </Notice>
-        </View>
-      </Screen>
-    );
-  }
-  if (q.data && q.data.length === 0) {
-    return (
-      <Screen mood="sand">
-        <View style={styles.empty}>
-          <IconTile
-            name="book-open-page-variant-outline"
-            palette="cafe"
-            size={76}
-          />
-          <Text style={styles.emptyTitle}>Your walking journal</Text>
-          <Text style={[styles.support, { textAlign: "center" }]}>
-            When a route feels right, tap “Save walk” and it'll wait for you
-            here.
-          </Text>
-          <SecondaryButton
-            label="Plan a walk"
-            icon="trail-sign-outline"
-            onPress={() => router.navigate("/plan")}
-          />
-        </View>
-      </Screen>
-    );
-  }
-
+  const [tab, setTab] = useState<"plans" | "entries">("plans");
+  const q = useQuery({
+    queryKey: ["saved", OWNER],
+    queryFn: listOutings,
+    networkMode: "always",
+  });
+  const journal = useWalkEntries();
   return (
     <Screen mood="sand">
-      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { width: "100%", maxWidth: 760, alignSelf: "center" },
+        ]}
+      >
         <PageIntro
-          title="Your saved walks"
-          note="Return to a familiar walk, with your choices remembered."
+          title="My walks"
+          note="Plans for another day. Observations from a walk you took."
         />
-        {(q.data ?? []).map((row) => (
-          <OutingCard
-            key={row.id}
-            row={row}
-            onPress={() =>
-              router.push({ pathname: "/saved/[id]", params: { id: row.id } })
-            }
+        <View style={styles.chips}>
+          <SecondaryButton
+            label={tab === "plans" ? "✓ Plans" : "Plans"}
+            onPress={() => setTab("plans")}
           />
-        ))}
-        <Text style={styles.note}>Saved on this device.</Text>
+          <SecondaryButton
+            label={tab === "entries" ? "✓ Walk entries" : "Walk entries"}
+            onPress={() => setTab("entries")}
+          />
+        </View>
+        <SecondaryButton
+          label="Add a walk entry"
+          icon="create-outline"
+          onPress={() => router.push("/walks/new")}
+        />
+        {tab === "plans" ? (
+          <>
+            <Text style={styles.support}>
+              Saved plans are not completed walks. Their dates say when the plan
+              was saved.
+            </Text>
+            {q.isPending ? (
+              <ActivityIndicator accessibilityLabel="Loading plans" />
+            ) : null}
+            {q.isError ? (
+              <Notice
+                action={
+                  <SecondaryButton
+                    label="Retry plans"
+                    onPress={() => q.refetch()}
+                  />
+                }
+              >
+                Saved plans could not be read. Walk entries remain separate.
+              </Notice>
+            ) : null}
+            {q.data?.length === 0 ? (
+              <Card style={styles.card}>
+                <Text style={styles.title}>Keep a plan for later</Text>
+                <Text style={styles.support}>
+                  Save a route from the guide, or add a walk entry anywhere
+                  without a route.
+                </Text>
+                <SecondaryButton
+                  label="Plan a walk"
+                  onPress={() => router.navigate("/plan")}
+                />
+              </Card>
+            ) : null}
+            {(q.data ?? []).map((row) => (
+              <OutingCard
+                key={row.id}
+                row={row}
+                onPress={() =>
+                  router.push({
+                    pathname: "/saved/[id]",
+                    params: { id: row.id },
+                  })
+                }
+              />
+            ))}
+          </>
+        ) : (
+          <>
+            <Text style={styles.support}>
+              Dates and feelings are reported by you. Location and completion
+              are never inferred.
+            </Text>
+            <SecondaryButton label="Local check-ins" icon="videocam-outline" onPress={() => router.navigate("/checkins")} />
+            {journal.loading ? (
+              <ActivityIndicator accessibilityLabel="Loading walk entries" />
+            ) : null}
+            {journal.error ? <Notice>{journal.error}</Notice> : null}
+            {!journal.loading && !journal.error && !journal.entries.length ? (
+              <Card>
+                <Text style={styles.title}>A little memory of a walk</Text>
+                <Text style={styles.support}>
+                  Add an entry after a walk. A note, recording, or saved plan is
+                  optional.
+                </Text>
+              </Card>
+            ) : null}
+            {journal.entries.map((entry) => (
+              <Card key={entry.id} style={styles.card}>
+                <Text style={styles.title}>{entry.title}</Text>
+                <Text style={styles.support}>
+                  {dateLabel(entry.walkDate)} · walk date confirmed by you
+                </Text>
+                {entry.feeling ? (
+                  <Text style={styles.support}>{feelings[entry.feeling]}</Text>
+                ) : null}
+                {entry.note ? (
+                  <Text numberOfLines={3} style={styles.support}>
+                    {entry.note}
+                  </Text>
+                ) : null}
+                {entry.routeChanged ? (
+                  <Chip label="Route changed by you" tone="caution" />
+                ) : null}
+                <SecondaryButton
+                  label="Open walk entry"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/walks/[id]",
+                      params: { id: entry.id },
+                    })
+                  }
+                />
+              </Card>
+            ))}
+          </>
+        )}
+        <Text style={styles.note}>
+          Kept on this device. Recording links are always your choice.
+        </Text>
+        <CloudLink />
       </ScrollView>
     </Screen>
   );
@@ -113,7 +184,7 @@ function OutingCard({
       <Card style={styles.card}>
         <Text style={styles.title}>{row.name}</Text>
         <Text style={styles.support}>
-          This outing was saved by a different app version and needs an update
+          This plan was saved by a different app version and needs an update
           to open.
         </Text>
       </Card>
@@ -128,7 +199,7 @@ function OutingCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${row.name}. ${v.returnLabel}. About ${fmtFt(a.totalMetres)} on the way there. Longest mapped stretch about ${fmtFt(longest)}, ${fits ? "within" : "over"} your limit. Saved ${ageLabel(row.savedAt)}. Open`}
+      accessibilityLabel={`${row.name}. ${v.returnLabel}. About ${fmtMiles(a.totalMetres)} on the way there. Longest mapped stretch about ${fmtMiles(longest)}, ${fits ? "within" : "over"} your limit. Saved ${ageLabel(row.savedAt)}. Open`}
       onPress={onPress}
       style={({ pressed }) => [pressed && { opacity: 0.85 }]}
     >
@@ -140,16 +211,17 @@ function OutingCard({
         <View style={{ alignItems: "center" }}>
           <Ribbon
             legMetres={a.legMetres}
+            preferenceM={row.snapshot.prefs.maxStretchM}
             counted={v.outward.stops.map((s) => s.counted)}
             height={28}
           />
         </View>
         <View style={styles.facts}>
-          <Fact label="Longest stretch" value={fmtFt(longest)} />
-          <Fact label="Way there" value={fmtFt(a.totalMetres)} />
+          <Fact label="Longest stretch" value={fmtMiles(longest)} />
+          <Fact label="Way there" value={fmtMiles(a.totalMetres)} />
           <Fact
             label="Pause every"
-            value={`${Math.round(mToFt(row.snapshot.prefs.maxStretchM))} ft`}
+            value={fmtLimit(mToFt(row.snapshot.prefs.maxStretchM))}
           />
         </View>
         <View style={styles.chips}>
@@ -166,7 +238,7 @@ function OutingCard({
               row.snapshot.returnMode === "undecided" ? "caution" : "neutral"
             }
           />
-          <Chip icon="time-outline" label={`Kept ${ageLabel(row.savedAt)}`} />
+          <Chip icon="time-outline" label={`Plan saved ${ageLabel(row.savedAt)}`} />
         </View>
       </Card>
     </Pressable>

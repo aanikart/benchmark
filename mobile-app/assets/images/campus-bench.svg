@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="368" height="400" viewBox="0 0 184 200" role="img" aria-labelledby="title">
+  <title id="title">A cedar bench beside a winding path under campus cypress trees</title>
+  <defs>
+    <clipPath id="window"><path d="M5 190V92a87 87 0 0 1 174 0v98z"/></clipPath>
+  </defs>
+  <g clip-path="url(#window)">
+    <path fill="#e1e4c7" d="M0 0h184v200H0z"/>
+    <circle cx="121" cy="55" r="21" fill="#e7aa65"/>
+    <path fill="#b4c4a3" d="M0 92q42-26 81-8t103 1v65H0z"/>
+    <path fill="#90aa88" d="M0 110q42 2 89-11t95 11v40H0z"/>
+    <path fill="#647f64" d="M0 125q57-21 103-10t81 1v67H0z"/>
+    <path fill="#335c4a" d="M9 122Q2 104 6 74q2-15 7-27 11 21 10 48t-7 27l1 12h-5v-12zm35-9q-8-13-5-37 1-15 7-26 10 18 9 37t-6 26v9h-4zm111 2q-8-16-7-40t10-46q10 19 10 47-1 22-8 37v13h-4z"/>
+    <path fill="#487259" d="M25 118q-8-16-5-44 2-22 9-39 11 24 10 48t-8 36v10h-5zm143-2q-4-12-3-28t7-32q8 19 7 35t-7 26v8h-4z"/>
+    <path fill="#a9b692" d="M0 145q49-29 91-18t93-4v77H0z"/>
+    <path fill="#eed3a3" d="M184 128c-24 1-51 8-50 14 2 7 26 10 25 17-1 9-28 12-51 22l-21 19H47c9-13 29-22 49-29 30-11 46-13 43-17-4-6-29-7-24-15 4-6 30-13 69-15z"/>
+    <path fill="#809a75" d="M0 175q19-14 42-12t36 10q-28 13-42 27H0z"/>
+    <path d="M14 173l1-5m3 3 3-5m-8 8-2-3m148 3 1-5m2 4 3-4" fill="none" stroke="#4d7359" stroke-width="1.3" stroke-linecap="round"/>
+    <g stroke-linejoin="round">
+      <path fill="#203f36" d="M31 160l72-3 6 2-76 5z" opacity=".23"/>
+      <path d="M34 126l2 28m57-31 2 28m-60-3-2 12m60-16 3 13m-53-13-2 10m60-13 3 11" stroke="#203f36" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M29 126l68-4 1 5-68 4zm1 8 68-4 1 5-68 4z" fill="#ad673d" stroke="#624631" stroke-width="1.2"/>
+      <path d="M32 142l66-4 8 5-68 4z" fill="#d79e62" stroke="#624631" stroke-width="1.4"/>
+      <path d="M38 147l68-4v3l-68 4z" fill="#7e5034"/>
+    </g>
+    <path d="M67 52q3-2 5 1 2-3 5-3m3 10q2-2 4 0 2-2 4-2" fill="none" stroke="#6d8570" stroke-linecap="round" stroke-width="1"/>
+  </g>
+  <path d="M5 190V92a87 87 0 0 1 174 0v98z" stroke="#aebca1" fill="none" stroke-width="1.1"/>
+</svg>

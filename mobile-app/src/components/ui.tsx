@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { AppText as Text } from "./Typography";
 import type { StyleProp, ViewStyle } from "react-native";
-import { LIMIT_MAX_FT, LIMIT_MIN_FT, LIMIT_STEP_FT, limitHelper } from "../services/units";
+import { LIMIT_MAX_MILES, LIMIT_MIN_MILES, LIMIT_STEP_MILES, FT_PER_MILE, fmtLimit, speakableDistances, stepLimitFt, limitHelper } from "../services/units";
 import { colors, fonts, minTarget, radius, shadow, space, tones, type } from "../theme/tokens";
 import type { Tone } from "../theme/tokens";
 import { GlassSurface } from "./Glass";
@@ -14,7 +14,7 @@ export type McName = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
 /** Decorative icon: hidden from screen readers (the adjacent text carries the meaning). */
 export function Icon({ name, size = 20, color = colors.text }: { name: IonName; size?: number; color?: string }) {
-  return <Ionicons name={name} size={size} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
+  return <Ionicons name={name} size={size} color={color} aria-hidden accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 export function IconTile({
@@ -26,6 +26,7 @@ export function IconTile({
   return (
     <View
       style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}
+      aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
@@ -120,18 +121,20 @@ export function SecondaryButton({
 
 /** Low-emphasis inline action ("Edit", "Change"). Still a 48pt target. */
 export function TextButton({
-  label, onPress, accessibilityLabel, icon,
-}: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: IonName }) {
+  label, onPress, accessibilityLabel, icon, disabled,
+}: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: IonName; disabled?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => [styles.textBtn, pressed && { opacity: 0.6 }]}
     >
-      <Text style={styles.textBtnText}>{label}</Text>
-      {icon ? <Icon name={icon} size={16} color={colors.accent} /> : null}
+      <Text style={[styles.textBtnText, disabled && { color: colors.disabled }]}>{label}</Text>
+      {icon ? <Icon name={icon} size={16} color={disabled ? colors.disabled : colors.accent} /> : null}
     </Pressable>
   );
 }
@@ -149,7 +152,7 @@ export function StatusBadge({ fits, size = "md" }: { fits: boolean; size?: "md" 
   );
 }
 
-/** Small rounded fact: "1 rest stop", "+40 ft". */
+/** Small rounded fact: "1 rest stop", "+0.02 mi". */
 export function Chip({ icon, label, tone = "neutral" }: { icon?: IonName; label: string; tone?: "neutral" | "accent" | "caution" }) {
   const bg = tone === "accent" ? colors.accentSoft : tone === "caution" ? colors.cautionBg : colors.surfaceTint;
   const fg = tone === "accent" ? colors.accentDark : tone === "caution" ? colors.cautionText : colors.secondary;
@@ -205,15 +208,16 @@ export function ToggleRow({
 export function LimitStepper({
   valueFt, onChange, showHelper = true,
 }: { valueFt: number; onChange: (ft: number) => void; showHelper?: boolean }) {
-  const canDec = valueFt > LIMIT_MIN_FT;
-  const canInc = valueFt < LIMIT_MAX_FT;
-  const btn = (icon: IonName, label: string, enabled: boolean, delta: number) => (
+  const shownMiles = valueFt / FT_PER_MILE;
+  const canDec = shownMiles > LIMIT_MIN_MILES;
+  const canInc = shownMiles < LIMIT_MAX_MILES;
+  const btn = (icon: IonName, label: string, enabled: boolean, direction: -1 | 1) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
-      onPress={() => onChange(valueFt + delta)}
+      onPress={() => onChange(stepLimitFt(valueFt, direction))}
       style={({ pressed }) => [styles.stepBtn, !enabled && styles.stepBtnOff, pressed && { backgroundColor: colors.accentDark }]}
     >
       <Icon name={icon} size={26} color={enabled ? colors.onAccent : colors.disabled} />
@@ -221,15 +225,14 @@ export function LimitStepper({
   );
   return (
     <View style={styles.stepper}>
-      {btn("remove", `Decrease by ${LIMIT_STEP_FT} feet`, canDec, -LIMIT_STEP_FT)}
+      {btn("remove", `Decrease by ${LIMIT_STEP_MILES} miles`, canDec, -1)}
       <View style={{ flex: 1, alignItems: "center" }}>
-        <Text style={styles.stepValue} accessibilityLiveRegion="polite" accessibilityLabel={`${valueFt} feet. ${limitHelper(valueFt)}`}>
-          {valueFt}
-          <Text style={styles.stepUnit}> ft</Text>
+        <Text style={styles.stepValue} accessibilityLiveRegion="polite" accessibilityLabel={`${speakableDistances(fmtLimit(valueFt))}. ${speakableDistances(limitHelper(valueFt))}`}>
+          {fmtLimit(valueFt)}
         </Text>
         {showHelper ? <Text style={styles.stepHelper}>{limitHelper(valueFt)}</Text> : null}
       </View>
-      {btn("add", `Increase by ${LIMIT_STEP_FT} feet`, canInc, LIMIT_STEP_FT)}
+      {btn("add", `Increase by ${LIMIT_STEP_MILES} miles`, canInc, 1)}
     </View>
   );
 }
@@ -286,7 +289,6 @@ const styles = StyleSheet.create({
   stepBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
   stepBtnOff: { backgroundColor: colors.surfaceTint },
   stepValue: { fontFamily: fonts.strong, fontSize: type.hero, fontVariant: ["tabular-nums"], color: colors.text },
-  stepUnit: { fontFamily: fonts.body, fontSize: type.cardTitle, color: colors.secondary },
   stepHelper: { fontSize: type.support, color: colors.secondary, marginTop: 2, textAlign: "center" },
   divider: { height: 1, backgroundColor: colors.hairline, marginVertical: space.md },
   attribution: { fontSize: 12, color: colors.secondary, textAlign: "center", marginTop: space.lg, lineHeight: 17 },

@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 import { createOutingService } from "../server/outingService.ts";
 import { normalizeOverpass } from "../shared/normalizeOverpass.ts";
 import { QUERY_VERSION } from "../shared/region.ts";
+import { createVoiceService } from "../server/voiceService.ts";
+import { MAX_VOICE_BYTES } from "../shared/walkGuide.ts";
 import { MAX_REQUEST_BYTES } from "../shared/handler.ts";
 
 const require = createRequire(import.meta.url);
@@ -20,25 +22,28 @@ const service = createOutingService({
   }),
   log: (entry) => console.info(JSON.stringify(entry)),
 });
+const handleVoice = createVoiceService(env.OPENAI_API_KEY);
 const port = Number(process.env.PORT ?? 8787);
 const server = http.createServer(async (req, res) => {
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    if (req.url !== "/outing-api") { res.writeHead(404).end(); return; }
+    const voice = req.url === "/voice-api";
+    if (!voice && req.url !== "/outing-api") { res.writeHead(404).end(); return; }
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > MAX_REQUEST_BYTES) { res.writeHead(413).end(); return; }
+      if (size > (voice ? MAX_VOICE_BYTES : MAX_REQUEST_BYTES)) { res.writeHead(413).end(); return; }
       chunks.push(chunk);
     }
-    const request = new Request(`http://localhost:${port}/outing-api`, {
+    const request = new Request(`http://localhost:${port}${req.url}`, {
       method: req.method,
+      headers: { "content-type": req.headers["content-type"] ?? "" },
       body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
       signal: controller.signal,
     });
-    const response = await service.handle(request);
+    const response = await (voice ? handleVoice(request) : service.handle(request));
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch {
@@ -46,7 +51,7 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify({ ok: false, error: { code: "SOURCE_UNAVAILABLE", message: "Please retry." } }));
   }
 });
-server.listen(port, "0.0.0.0", () => {
+server.listen(port, process.env.BENCHMARK_API_HOST ?? "0.0.0.0", () => {
   console.info(`Benchmark route service: http://localhost:${port}/outing-api`);
   if (!env.ORS_API_KEY) console.warn("Walking routes need ORS_API_KEY in mobile-app/.env. Places remain available.");
 });

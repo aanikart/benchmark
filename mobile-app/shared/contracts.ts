@@ -99,6 +99,8 @@ export type Catalog = z.infer<typeof catalogSchema>;
 export const seatingPrefsSchema = z.object({
   maxStretchM: z.number().finite().min(LIMITS.minPreferenceM).max(LIMITS.maxPreferenceM),
   requireBackrest: z.boolean(),
+  // Omitted by v1 snapshots and older clients; only an explicit true requires armrests.
+  requireArmrests: z.boolean().optional(),
   allowPicnicTables: z.boolean(),
   excludedPlaceIds: z.array(z.string()).max(LIMITS.maxExclusions).readonly(),
 });
@@ -112,7 +114,7 @@ export const routeStepSchema = z.object({
 export type RouteStep = z.infer<typeof routeStepSchema>;
 
 export const routeResultSchema = z.object({
-  source: z.literal("ors"),
+  source: z.enum(["ors", "campus_paths"]),
   profile: z.literal("foot-walking"),
   coordinates: z.array(lonLatSchema).min(2).max(LIMITS.maxSnapshotCoordinates).readonly(),
   requested: z.array(lonLatSchema).min(2).max(4).readonly(),

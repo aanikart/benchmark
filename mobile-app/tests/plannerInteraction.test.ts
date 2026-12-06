@@ -72,6 +72,6 @@ describe("planner reducer", () => {
 
   test("limit is clamped to the supported range", () => {
     expect(apply(initialPlanner, { type: "setLimit", ft: 10 }).limitFt).toBe(200);
-    expect(apply(initialPlanner, { type: "setLimit", ft: 99999 }).limitFt).toBe(3250);
+    expect(apply(initialPlanner, { type: "setLimit", ft: 99999 }).limitFt).toBeCloseTo(3273.6);
   });
 });

@@ -1,3 +1,5 @@
+import { outingView } from "../src/features/outings/outingView";
+import { initialPlanner, plannerReducer } from "../src/features/planner/PlannerContext";
 import type { OutingSnapshot } from "../shared/contracts";
 import { SNAPSHOT_SCHEMA_VERSION } from "../shared/contracts";
 import { candidate, place, prefs, FETCHED } from "./fixtures";
@@ -105,4 +107,30 @@ test("deletion removes only the chosen walk and editing a removed walk fails", a
   await store.deleteOuting("one");
   expect((await store.listOutings()).map(r => r.id)).toEqual(["two"]);
   await expect(store.updateOutingText("one", "New name", "")).rejects.toThrow("no longer saved");
+});
+
+test("round trips retain seat requirements and an unknown armrest never splits either saved direction", async () => {
+  const unknown = place({ id: "node/11", backrest: "yes", armrest: "unknown" });
+  const equipped = place({ id: "node/12", backrest: "yes", armrest: "yes" });
+  const s = snapshot();
+  const trip: OutingSnapshot = { ...s, prefs: { ...s.prefs, requireArmrests: true, requireBackrest: true },
+    outward: candidate([60, 120, 75], [unknown.id, equipped.id]),
+    returnMode: "walk", returnRoute: candidate([80, 125, 65], [equipped.id, unknown.id], "return"),
+    places: [...s.places, unknown, equipped] };
+  await store.insertOuting({ id: "round-trip", name: "Equipment required", note: "", snapshot: trip });
+  const loaded = (await store.getOuting("round-trip"))!.snapshot!;
+  expect(loaded.prefs.requireArmrests).toBe(true);
+  const metrics = outingView(loaded);
+  expect(metrics.outward.analysis.stretchesMetres).toEqual([180, 75]);
+  expect(metrics.back!.analysis.stretchesMetres).toEqual([80, 190]);
+  expect(metrics.completeStretches).toEqual([180, 155, 190]);
+  const restored = plannerReducer(initialPlanner, { type: "restorePlan", snapshot: loaded });
+  expect(plannerReducer(restored, { type: "submit", requestId: "repeat" }).submitted?.prefs).toEqual(trip.prefs);
+
+  const rows = JSON.parse(values.get(KEY)!);
+  delete rows[0].snapshot.prefs.requireArmrests;
+  values.set(KEY, JSON.stringify(rows));
+  const legacy = (await store.getOuting("round-trip"))!.snapshot!;
+  expect(outingView(legacy).outward.analysis.stretchesMetres).toEqual([60, 120, 75]);
+  expect(plannerReducer(restored, { type: "restorePlan", snapshot: legacy }).requireArmrests).toBe(false);
 });
