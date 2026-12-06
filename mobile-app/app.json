@@ -5,9 +5,13 @@
     "version": "1.0.0",
     "platforms": [
       "ios",
-      "android"
+      "android",
+      "web"
     ],
     "scheme": "cs147l-26au-team18",
+    "web": {
+      "output": "server"
+    },
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
@@ -31,7 +35,9 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { AppText as Text } from "./Typography";
 import type { ReactNode } from "react";
 import type { CandidateRoute, Place } from "../../shared/contracts";
 import type { CandidateEvaluation } from "../../shared/routeMetrics";
@@ -26,6 +27,7 @@ export function RouteTimeline({
     m !== undefined && m > 10 ? `The path ${verb} about ${fmtFt(m)} away` : undefined;
   return (
     <View>
+      <Text style={[styles.stopFoot, { marginBottom: space.md }]}>Times illustrate 150 ft/min, not your measured pace. Stops and access are unconfirmed.</Text>
       <Node marker="start" kicker="Set off" title={startLabel} note={gap(offsets[0], "begins")} />
       {legs.map((m, i) => {
         const stop = evaluation.stops[i];
@@ -43,12 +45,12 @@ export function RouteTimeline({
             {stop ? (
               <Node
                 marker={stop.counted ? "rest" : "unknown"}
-                kicker={stop.counted ? "Pause here" : "Passing by (not a rest)"}
+                kicker={stop.counted ? "Planned rest" : "Passing by (not a rest)"}
               >
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={
-                    `${stop.counted ? "Pause here" : "Passing by, not counted as a rest"}: ${placeLabel(place)}. ` +
+                    `${stop.counted ? "Planned rest" : "Passing by, not counted as a rest"}: ${placeLabel(place)}. ` +
                     (stop.counted ? (place ? seatSummary(place) : "") : reasonText(stop.exclusionReasons[0])) +
                     ". Approach unconfirmed. Open details"
                   }
@@ -70,7 +72,7 @@ export function RouteTimeline({
           </View>
         );
       })}
-      <Node marker="end" kicker="You've arrived" title={endLabel} note={gap(offsets.at(-1), "ends")} last />
+      <Node marker="end" kicker="Destination" title={endLabel} note={gap(offsets.at(-1), "ends")} last />
     </View>
   );
 }
@@ -115,7 +117,7 @@ function Node({
       </View>
       <View style={styles.nodeBody}>
         <Text accessibilityRole="header" style={[styles.kicker, marker === "unknown" && { color: colors.secondary }]}>
-          {kicker.toUpperCase()}
+          {kicker}
         </Text>
         {title ? <Text style={styles.nodeTitle}>{title}</Text> : null}
         {note ? <Text style={styles.stopFoot}>{note}</Text> : null}

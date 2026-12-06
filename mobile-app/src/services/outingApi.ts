@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 import { z } from "zod";
 import recorded from "../../data/recorded/overpass-stanford.json";
 import {
@@ -16,14 +17,22 @@ const CLIENT_DEADLINE_MS = 30_000; // slightly longer than the 25 s server deadl
 /**
  * Where the route service lives.
  * - EXPO_PUBLIC_OUTING_API_URL, when set (e.g. the deployed Supabase function URL).
- * - Otherwise, in development, the laptop running `npm run dev:api` (same host as Metro).
+ * - Otherwise the Expo server, including its port or HTTPS tunnel.
  * The routing key never reaches the app either way.
  */
-function apiUrl(): string | null {
-  const explicit = process.env.EXPO_PUBLIC_OUTING_API_URL;
-  if (explicit) return explicit;
-  const host = Constants.expoConfig?.hostUri?.split(":")[0];
-  return __DEV__ && host ? `http://${host}:8787/outing-api` : null;
+export function resolveApiUrl(explicit: string | undefined, host: string | undefined, development: boolean): string | null {
+  if (explicit?.trim()) return explicit.trim();
+  if (!development || !host) return null;
+  try {
+    // Expo hostUri is usually scheme-less; exp.direct tunnels terminate HTTPS.
+    const normalized = host.replace(/^exp:/, "http:").replace(/^exps:/, "https:");
+    const url = new URL(normalized.includes("://") ? normalized : `http://${normalized}`);
+    if (url.hostname.endsWith(".exp.direct")) url.protocol = "https:";
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return `${url.origin}/outing-api`;
+  } catch {
+    return null;
+  }
 }
 
 export class ApiError extends Error {
@@ -48,11 +57,17 @@ const errorSchema = z.object({
   }),
 });
 
-async function post(body: object, signal?: AbortSignal): Promise<unknown> {
-  const url = apiUrl();
+function cancelled(): Error {
+  return Object.assign(new Error("Request cancelled"), { name: "AbortError" });
+}
+
+async function post(body: object, signal?: AbortSignal, deadlineMs = CLIENT_DEADLINE_MS): Promise<unknown> {
+  if (signal?.aborted) throw cancelled();
+  const browserOrigin = Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : undefined;
+  const url = resolveApiUrl(process.env.EXPO_PUBLIC_OUTING_API_URL, browserOrigin ?? Constants.expoConfig?.hostUri, !!browserOrigin || __DEV__);
   if (!url) throw new ApiError("SOURCE_UNAVAILABLE", "The route service is not configured.");
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), CLIENT_DEADLINE_MS);
+  const timer = setTimeout(() => timeout.abort(), deadlineMs);
   const onAbort = () => timeout.abort();
   signal?.addEventListener("abort", onAbort);
   let json: unknown;
@@ -63,30 +78,34 @@ async function post(body: object, signal?: AbortSignal): Promise<unknown> {
       body: JSON.stringify(body),
       signal: timeout.signal,
     });
-    json = await res.json();
-  } catch {
+    // A proxy may return HTML for an outage. HTTP failures must never look like valid data.
+    json = await res.json().catch(() => null);
+    const err = errorSchema.safeParse(json);
+    if (err.success) {
+      const e = err.data.error;
+      throw new ApiError(e.code, e.message, e.retryAfterSeconds, e.failedEndpoints);
+    }
+    if (!res.ok || json === null) throw new ApiError("SOURCE_UNAVAILABLE", "The route service is temporarily unavailable. Please retry.");
+  } catch (e) {
+    if (signal?.aborted) throw cancelled();
+    if (e instanceof ApiError) throw e;
     throw new ApiError("SOURCE_UNAVAILABLE", "Couldn't reach the route service. Check your connection and retry.");
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
-  }
-  const err = errorSchema.safeParse(json);
-  if (err.success) {
-    const e = err.data.error;
-    throw new ApiError(e.code, e.message, e.retryAfterSeconds, e.failedEndpoints);
   }
   return json;
 }
 
 export interface CatalogResult {
   catalog: Catalog;
-  /** True when the service could not be reached and the bundled earlier download is shown. */
-  serviceUnreachable: boolean;
+  /** Connection and configuration failures are reported separately, without hiding places. */
+  serviceIssue: string | null;
 }
 
 let bundled: Catalog | null = null;
 /** A real OpenStreetMap download recorded earlier and shipped with the app (never invented). */
-function bundledCatalog(): Catalog {
+export function bundledCatalog(): Catalog {
   bundled ??= normalizeOverpass(recorded.response, {
     regionId: REGION_ID,
     queryVersion: QUERY_VERSION,
@@ -99,11 +118,12 @@ function bundledCatalog(): Catalog {
 
 export async function fetchPlaces(signal?: AbortSignal): Promise<CatalogResult> {
   try {
-    const json = await post({ action: "places", regionId: REGION_ID }, signal);
-    const parsed = z.object({ ok: z.literal(true), catalog: catalogSchema }).parse(json);
-    return { catalog: parsed.catalog, serviceUnreachable: false };
-  } catch {
-    return { catalog: bundledCatalog(), serviceUnreachable: true };
+    const json = await post({ action: "places", regionId: REGION_ID }, signal, 5_000);
+    const parsed = z.object({ ok: z.literal(true), catalog: catalogSchema, routingAvailable: z.boolean().optional() }).parse(json);
+    return { catalog: parsed.catalog, serviceIssue: parsed.routingAvailable === false ? "Walking routes are not configured yet." : null };
+  } catch (e) {
+    if (signal?.aborted) throw cancelled();
+    return { catalog: bundledCatalog(), serviceIssue: e instanceof ApiError ? e.message : "Couldn't load updated places. Please retry." };
   }
 }
 

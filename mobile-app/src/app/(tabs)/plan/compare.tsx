@@ -1,18 +1,20 @@
+import { Screen } from "../../../components/Glass";
 import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../../components/Typography";
 import type { Place } from "../../../../shared/contracts";
 import { distanceM } from "../../../../shared/geo";
 import { Ribbon } from "../../../components/Ribbon";
-import { Attribution, Box, Card, Chip, Icon, LimitStepper, Notice, SecondaryButton, StatTile, StatusBadge, TextButton } from "../../../components/ui";
+import { Attribution, Box, Card, Chip, Icon, LimitStepper, Notice, PageIntro, SecondaryButton, StatTile, StatusBadge, TextButton } from "../../../components/ui";
 import { prefsOf, requirementsChanged, usePlanner } from "../../../features/planner/PlannerContext";
 import { useCatalog, useComparison } from "../../../features/planner/queries";
-import { placeLabel, reasonText, routeCardModel } from "../../../features/planner/viewModel";
+import { placeLabel, reasonText, routeCardModel, recommendRoute } from "../../../features/planner/viewModel";
 import type { RouteCardModel } from "../../../features/planner/viewModel";
 import { ApiError, newRequestId } from "../../../services/outingApi";
 import { fmtFt } from "../../../services/units";
-import { colors, space, type } from "../../../theme/tokens";
+import { colors, fonts, space, type } from "../../../theme/tokens";
 
 const NO_ALT_TEXT: Record<string, string> = {
   NO_ELIGIBLE_SEATS: "We didn't find a bench near this route that fits your settings.",
@@ -29,6 +31,7 @@ export default function CompareRoutes() {
   const { submitted } = state;
   const cmp = useComparison(submitted);
   const [editing, setEditing] = useState(false);
+  const [showAlternatives, setShowAlternatives] = useState(false);
 
   const prefs = prefsOf(state);
   const preview = useMemo(() => new Set(state.previewWithout), [state.previewWithout]);
@@ -55,25 +58,29 @@ export default function CompareRoutes() {
 
   if (!submitted) {
     return (
-      <View style={styles.center}>
+      <Screen mood="fern"><View style={styles.center}>
         <Text style={styles.body}>This comparison is no longer available.</Text>
         <SecondaryButton label="Build this plan again" onPress={() => router.replace("/plan")} />
-      </View>
+      </View></Screen>
     );
   }
 
   const resubmit = () => dispatch({ type: "submit", requestId: newRequestId() });
-  const anyFits = cards.some((c) => c.model.evaluation.analysis.withinMappedPreference);
+  const recommended = recommendRoute(cards.map((c) => c.model));
+  const rankedCards = recommended ? [...cards].sort((a, b) => Number(b.model.id === recommended.id) - Number(a.model.id === recommended.id)) : cards;
+  const displayedCards = recommended && !showAlternatives ? rankedCards.slice(0, 1) : rankedCards;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: `Ways to ${state.destinationVia?.name ?? placeLabel(destination)}` }} />
+    <Screen mood="fern"><ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Stack.Screen options={{ title: "Choose a route" }} />
+      <PageIntro title="Your way there" note={`To ${state.destinationVia?.name ?? placeLabel(destination)}`} />
 
       <Card style={{ gap: space.md }}>
         <View style={styles.limitRow}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.limitLabel}>YOU'D LIKE A PAUSE EVERY</Text>
+            <Text style={styles.limitLabel}>Your pause distance</Text>
             <Text style={styles.limitValue}>{state.limitFt} ft</Text>
+            {state.timePreference ? <Text style={styles.support}>About {state.timePreference.minutes} min at your assumed {state.timePreference.feetPerMinute} ft/min. This is an estimate, not a measured pace.</Text> : null}
           </View>
           <TextButton
             label={editing ? "Done" : "Edit"}
@@ -110,7 +117,7 @@ export default function CompareRoutes() {
         <>
           {requirementsChanged(state) ? (
             <Notice action={<SecondaryButton label="Look again" icon="refresh" onPress={resubmit} />}>
-              You changed your bench settings. These ways were found with the old ones, so look again for the best fit.
+              You changed your bench settings. The routes below are re-evaluated with your current preferences. Search again to look for other options.
             </Notice>
           ) : null}
           {!cmp.data.searchComplete ? (
@@ -120,11 +127,21 @@ export default function CompareRoutes() {
           ) : null}
           {catalog && Date.now() - Date.parse(cmp.data.catalogFetchedAt) > 24 * 3600 * 1000 ? (
             <Notice>
-              The map of places is over a day old, so a newer bench might be missing.
+              Place data was downloaded more than a day ago. Seats and access have not been checked in person.
             </Notice>
           ) : null}
 
-          {cards.map(({ candidate, model }) => (
+          {recommended ? (
+            <View style={{ gap: space.sm }}>
+              <Text accessibilityRole="header" style={styles.cardTitle}>Recommended among routes found</Text>
+              <Text style={styles.support}>The shortest returned route within your rest preference. Mapped seats are not confirmed available.</Text>
+            </View>
+          ) : (
+            <Notice action={<SecondaryButton label="Change destination or preferences" onPress={() => router.navigate("/plan")} />}>
+              No route found within your rest preference. The options below have longer stretches; your settings have not changed.
+            </Notice>
+          )}
+          {displayedCards.map(({ candidate, model }) => (
             <RouteCard
               key={model.id}
               model={model}
@@ -138,16 +155,16 @@ export default function CompareRoutes() {
             />
           ))}
 
+          {recommended && cards.length > 1 ? (
+            <SecondaryButton label={showAlternatives ? "Show recommendation only" : "Compare alternatives"} onPress={() => setShowAlternatives((v) => !v)} />
+          ) : null}
           {!cmp.data.alternative ? (
             <Box>
               <Text style={styles.body}>{NO_ALT_TEXT[cmp.data.alternativeReason ?? "NONE_USEFUL"]}</Text>
               <Text style={styles.support}>
-                We only check a handful of benches close to the way. A nearer destination or looser bench settings may help.
+                This search checks a limited set of nearby mapped seats. You can choose a different destination or review your preferences.
               </Text>
             </Box>
-          ) : null}
-          {cards.length > 0 && !anyFits ? (
-            <Text style={styles.support}>Neither way has stretches this short. A longer pause distance, or a closer destination, would fit.</Text>
           ) : null}
 
           <Text style={styles.footnote}>
@@ -156,7 +173,7 @@ export default function CompareRoutes() {
           <Attribution lines={[cmp.data.direct.route.attribution]} />
         </>
       ) : null}
-    </ScrollView>
+    </ScrollView></Screen>
   );
 }
 
@@ -236,7 +253,7 @@ function RouteCard({
     <Card style={styles.card}>
       <View style={styles.cardHead}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.cardKicker}>{isDirect ? "THE QUICK WAY" : "THE RESTFUL WAY"}</Text>
+          <Text style={styles.cardKicker}>{isDirect ? "Fewer footsteps" : "A moment to pause"}</Text>
           <Text accessibilityRole="header" style={styles.cardTitle}>{model.title}</Text>
         </View>
         <StatusBadge fits={fits} size="lg" />
@@ -255,7 +272,7 @@ function RouteCard({
       <View style={styles.chips}>
         <Chip
           icon={model.countedStops ? "checkmark-circle" : "remove"}
-          label={model.countedStops ? `${model.countedStops} bench stop${model.countedStops === 1 ? "" : "s"}` : "No bench stops"}
+          label={model.countedStops ? `${model.countedStops} mapped rest${model.countedStops === 1 ? "" : "s"}` : "No rest stop planned"}
           tone={model.countedStops ? "accent" : "neutral"}
         />
         {!isDirect ? <Chip icon="walk" label={extra < 1 ? "No detour" : `+${fmtFt(extra)} detour`} /> : null}
@@ -295,21 +312,21 @@ function RouteCard({
         <Text style={styles.tradeoffText}>{model.tradeoff}</Text>
       </View>
 
-      <SecondaryButton label="Walk it through" icon="footsteps-outline" accessibilityLabel={`Walk through ${model.title} step by step`} onPress={onView} />
+      <SecondaryButton label="View walk guide" icon="footsteps-outline" accessibilityLabel={`Walk through ${model.title} step by step`} onPress={onView} />
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, paddingBottom: space.xxl, gap: space.lg },
-  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: colors.canvas },
+  screen: { flex: 1, backgroundColor: "transparent" },
+  content: { padding: space.lg, paddingBottom: space.xxl, gap: space.lg, width: "100%", maxWidth: 760, alignSelf: "center" },
+  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: "transparent" },
   loading: { alignItems: "center", gap: space.md, paddingVertical: space.xxl },
   body: { fontSize: type.body, color: colors.text, lineHeight: 24 },
   support: { fontSize: type.support, color: colors.secondary, lineHeight: 21 },
   limitRow: { flexDirection: "row", alignItems: "center", gap: space.md },
   limitLabel: { fontSize: type.caption, fontWeight: "700", letterSpacing: 0.5, color: colors.secondary },
-  limitValue: { fontSize: type.cardTitle + 2, fontWeight: "800", color: colors.text },
+  limitValue: { fontFamily: fonts.strong, fontSize: type.cardTitle + 2, fontVariant: ["tabular-nums"], color: colors.text },
   card: { gap: space.md },
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: space.sm },
   cardKicker: { fontSize: type.caption, fontWeight: "800", letterSpacing: 1, color: colors.accent },

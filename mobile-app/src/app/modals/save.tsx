@@ -1,10 +1,12 @@
+import { Screen } from "../../components/Glass";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text, AppTextInput as TextInput } from "../../components/Typography";
 import { LIMITS, SNAPSHOT_SCHEMA_VERSION } from "../../../shared/contracts";
 import type { CandidateRoute, OutingSnapshot, ReturnMode } from "../../../shared/contracts";
-import { Notice, PrimaryButton, SecondaryButton, SectionLabel } from "../../components/ui";
+import { Notice, PageIntro, PrimaryButton, SecondaryButton, SectionLabel } from "../../components/ui";
 import { prefsOf, usePlanner } from "../../features/planner/PlannerContext";
 import { OWNER, useCatalog, useComparison } from "../../features/planner/queries";
 import { placeLabel } from "../../features/planner/viewModel";
@@ -38,10 +40,10 @@ export default function SaveOuting() {
 
   if (!candidate || !state.submitted || !catalog) {
     return (
-      <View style={styles.center}>
+      <Screen mood="sand" tabs={false}><View style={styles.center}>
         <Text style={styles.body}>There is no selected route to save.</Text>
         <SecondaryButton label="Close" onPress={() => router.back()} />
-      </View>
+      </View></Screen>
     );
   }
   const submitted = state.submitted;
@@ -89,7 +91,7 @@ export default function SaveOuting() {
       try {
         await insertOuting({ id: outingId.current, name, note, snapshot });
       } catch {
-        setError("Couldn't save on this phone. Your plan is still open; free some storage or retry.");
+        setError("Couldn't save on this device. Your plan is still open; free some storage or retry.");
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ["saved", OWNER] });
@@ -101,8 +103,9 @@ export default function SaveOuting() {
   };
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={64}>
+    <Screen mood="sand" tabs={false}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={64}>
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <PageIntro title="A walk worth keeping." note="Give it a name. Leave a little note for next time." />
         <SectionLabel>Call it</SectionLabel>
         <TextInput
           value={name}
@@ -122,7 +125,7 @@ export default function SaveOuting() {
           accessibilityLabel="Private note, optional"
           style={[styles.input, styles.note]}
         />
-        <Text style={styles.support}>{note.length}/{LIMITS.maxNoteLength} · only on this phone</Text>
+        <Text style={styles.support}>{note.length}/{LIMITS.maxNoteLength} · only on this device</Text>
 
         <SectionLabel>And the way home?</SectionLabel>
         <View accessibilityRole="radiogroup" style={{ gap: space.sm }}>
@@ -160,26 +163,26 @@ export default function SaveOuting() {
           <SecondaryButton label="Cancel" onPress={() => router.back()} />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardAvoidingView></Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
+  screen: { flex: 1, backgroundColor: "transparent" },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
-  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: colors.canvas },
+  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: "transparent" },
   body: { fontSize: type.body, color: colors.text },
   support: { fontSize: type.support, color: colors.secondary, marginTop: space.xs },
   error: { fontSize: type.support, color: colors.cautionText, marginTop: space.xs },
   input: {
-    minHeight: minTarget, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius,
+    minHeight: minTarget, borderWidth: 1, borderColor: colors.border, borderRadius: radius,
     backgroundColor: colors.surface, paddingHorizontal: space.lg, paddingVertical: space.md,
     fontSize: type.body, color: colors.text,
   },
   note: { minHeight: 96, textAlignVertical: "top" },
   choice: {
     flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 64, backgroundColor: colors.surface,
-    borderWidth: 1.5, borderColor: colors.border, borderRadius: radius, padding: space.md, margin: 1.5,
+    borderWidth: 1.5, borderColor: colors.glassEdge, borderRadius: radius, padding: space.md, margin: 1.5,
   },
   choiceOn: { borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.accentSoft, margin: 0 },
   choiceLabel: { fontSize: type.body, fontWeight: "600", color: colors.text },

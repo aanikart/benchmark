@@ -1,5 +1,7 @@
+import { Screen } from "../../components/Glass";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { AppText as Text } from "../../components/Typography";
 import { seatEligibility } from "../../../shared/eligibility";
 import { formatSourceDate } from "../../../shared/sourceDates";
 import { Box, IconTile, Notice, PrimaryButton, SecondaryButton, SectionLabel } from "../../components/ui";
@@ -18,10 +20,10 @@ export default function PlaceDetail() {
 
   if (!place) {
     return (
-      <View style={styles.center}>
+      <Screen mood="sage" tabs={false}><View style={styles.center}>
         <Text style={styles.body}>This place isn't in the current download.</Text>
         <SecondaryButton label="Close" onPress={() => router.back()} />
-      </View>
+      </View></Screen>
     );
   }
 
@@ -33,7 +35,7 @@ export default function PlaceDetail() {
   const access = place.tags.access;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <Screen mood="sage" tabs={false}><ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <IconTile name={kindIcon(place)} palette={kindTone(place)} size={56} tone="solid" />
         <Text accessibilityRole="header" style={styles.title}>{placeLabel(place)}</Text>
@@ -99,7 +101,7 @@ export default function PlaceDetail() {
         onPress={() => Linking.openURL(`https://www.openstreetmap.org/${place.id}`)}
       />
       <Text style={styles.attribution}>© OpenStreetMap contributors</Text>
-    </ScrollView>
+    </ScrollView></Screen>
   );
 }
 
@@ -113,10 +115,10 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
+  screen: { flex: 1, backgroundColor: "transparent" },
   content: { padding: space.lg, paddingBottom: space.xxl, gap: space.md },
   hero: { gap: space.md, alignItems: "flex-start" },
-  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: colors.canvas },
+  center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: "transparent" },
   title: { fontSize: type.title, fontWeight: "800", color: colors.text },
   body: { fontSize: type.body, color: colors.text },
   support: { fontSize: type.support, color: colors.secondary },

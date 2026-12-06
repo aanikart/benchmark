@@ -1,10 +1,13 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps, ReactNode } from "react";
-import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { AppText as Text } from "./Typography";
 import type { StyleProp, ViewStyle } from "react-native";
 import { LIMIT_MAX_FT, LIMIT_MIN_FT, LIMIT_STEP_FT, limitHelper } from "../services/units";
-import { colors, minTarget, radius, shadow, space, tones, type } from "../theme/tokens";
+import { colors, fonts, minTarget, radius, shadow, space, tones, type } from "../theme/tokens";
 import type { Tone } from "../theme/tokens";
+import { GlassSurface } from "./Glass";
+import { LinearGradient } from "expo-linear-gradient";
 
 export type IonName = ComponentProps<typeof Ionicons>["name"];
 export type McName = ComponentProps<typeof MaterialCommunityIcons>["name"];
@@ -34,10 +37,17 @@ export function IconTile({
 export function Card({
   children, style, selected,
 }: { children: ReactNode; style?: StyleProp<ViewStyle>; selected?: boolean }) {
-  return <View style={[styles.card, selected && styles.cardSelected, style]}>{children}</View>;
+  return <GlassSurface style={[styles.card, selected && styles.cardSelected, style]}>{children}</GlassSurface>;
 }
 /** Kept for screens that still say Box. */
 export const Box = Card;
+
+export function PageIntro({ title, note }: { title: string; note?: string }) {
+  return <View style={{ gap: 4, paddingVertical: space.md }}>
+    <Text accessibilityRole="header" style={{ fontSize: type.title, color: colors.text }}>{title}</Text>
+    {note ? <Text style={{ fontSize: type.support, color: colors.secondary }}>{note}</Text> : null}
+  </View>;
+}
 
 /** Numbered step header: "1  Start from". */
 export function StepHeader({ n, title, detail }: { n?: number; title: string; detail?: string }) {
@@ -74,6 +84,7 @@ export function PrimaryButton({
       onPress={onPress}
       style={({ pressed }) => [styles.primary, off && styles.primaryDisabled, pressed && { backgroundColor: colors.accentDark }]}
     >
+      {!off ? <LinearGradient pointerEvents="none" colors={[colors.accent, colors.accentDark]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 22 }]} /> : null}
       <Text style={[styles.primaryText, off && styles.primaryTextDisabled]}>{label}</Text>
       {icon ? <Icon name={icon} size={20} color={off ? colors.secondary : colors.onAccent} /> : null}
     </Pressable>
@@ -133,7 +144,7 @@ export function StatusBadge({ fits, size = "md" }: { fits: boolean; size?: "md" 
       accessibilityLabel={fits ? "Every stretch fits your pause distance" : "One stretch is longer than your pause distance"}
     >
       <Icon name={fits ? "checkmark-circle" : "alert-circle"} size={16} color={fits ? colors.onAccent : colors.text} />
-      <Text style={[styles.badgeText, { color: fits ? colors.onAccent : colors.text }]}>{fits ? "Fits your pace" : "Long stretch"}</Text>
+      <Text style={[styles.badgeText, { color: fits ? colors.onAccent : colors.text }]}>{fits ? "Distance fits" : "Long stretch"}</Text>
     </View>
   );
 }
@@ -232,8 +243,8 @@ export function Attribution({ lines }: { lines: readonly string[] }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius, padding: space.lg, borderWidth: 2, borderColor: "transparent", ...shadow },
-  cardSelected: { borderColor: colors.accent, backgroundColor: "#F3F7F0" },
+  card: { borderRadius: radius, padding: space.lg + 2 },
+  cardSelected: { borderColor: colors.accent, borderWidth: 2 },
   stepHeader: { flexDirection: "row", alignItems: "center", gap: space.md, marginTop: space.xl, marginBottom: space.md },
   stepNum: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.sun, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-4deg" }] },
   stepNumText: { color: colors.text, fontWeight: "900", fontSize: 16 },
@@ -241,20 +252,20 @@ const styles = StyleSheet.create({
   stepDetail: { fontSize: type.support, color: colors.secondary, marginTop: 1 },
   sectionLabel: {
     fontSize: type.caption, fontWeight: "700", letterSpacing: 1, color: colors.secondary,
-    textTransform: "uppercase", marginTop: space.xl, marginBottom: space.sm,
+    marginTop: space.xl, marginBottom: space.sm,
   },
   primary: {
-    minHeight: 56, borderRadius: 16, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center",
+    minHeight: 58, borderRadius: 22, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center",
     flexDirection: "row", gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md,
   },
-  primaryDisabled: { backgroundColor: "#E4DFD3" },
-  primaryText: { color: colors.onAccent, fontSize: type.body, fontWeight: "700", textAlign: "center" },
+  primaryDisabled: { backgroundColor: colors.accentSoft },
+  primaryText: { flex: 1, color: colors.onAccent, fontSize: type.body, fontWeight: "700", textAlign: "center", paddingHorizontal: 4 },
   primaryTextDisabled: { color: colors.secondary },
   secondary: {
     minHeight: minTarget, flexDirection: "row", gap: 6, justifyContent: "center", alignItems: "center",
-    paddingHorizontal: space.lg, borderWidth: 1.5, borderRadius: 14, backgroundColor: colors.surface,
+    paddingHorizontal: space.lg, paddingVertical: 8, borderWidth: 1, borderRadius: 20, backgroundColor: colors.surface,
   },
-  secondaryText: { fontSize: type.support, fontWeight: "700" },
+  secondaryText: { flexShrink: 1, fontSize: type.support, fontWeight: "700", textAlign: "center", paddingHorizontal: 2 },
   textBtn: { minHeight: minTarget, minWidth: minTarget, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, paddingHorizontal: space.xs },
   textBtnText: { color: colors.accent, fontSize: type.support, fontWeight: "700" },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
@@ -264,8 +275,8 @@ const styles = StyleSheet.create({
   chip: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   chipText: { fontSize: type.caption + 1, fontWeight: "600" },
   stat: { flex: 1, minWidth: 130, borderRadius: 14, paddingHorizontal: space.md, paddingVertical: space.md, gap: 2 },
-  statLabel: { fontSize: type.caption, fontWeight: "700", letterSpacing: 0.5, textTransform: "uppercase" },
-  statValue: { fontSize: 26, fontWeight: "800" },
+  statLabel: { fontSize: type.caption, fontWeight: "700" },
+  statValue: { fontFamily: fonts.strong, fontSize: 26, fontVariant: ["tabular-nums"] },
   notice: { flexDirection: "row", gap: space.sm, backgroundColor: colors.cautionBg, borderRadius: 14, padding: space.md },
   noticeText: { fontSize: type.support, color: colors.cautionText, lineHeight: 21 },
   toggleRow: { flexDirection: "row", alignItems: "center", gap: space.md, minHeight: 56 },
@@ -273,9 +284,9 @@ const styles = StyleSheet.create({
   toggleDetail: { fontSize: type.support, color: colors.secondary },
   stepper: { flexDirection: "row", alignItems: "center", gap: space.md },
   stepBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
-  stepBtnOff: { backgroundColor: "#E4DFD3" },
-  stepValue: { fontSize: type.hero, fontWeight: "800", color: colors.text },
-  stepUnit: { fontSize: type.cardTitle, fontWeight: "600", color: colors.secondary },
+  stepBtnOff: { backgroundColor: colors.surfaceTint },
+  stepValue: { fontFamily: fonts.strong, fontSize: type.hero, fontVariant: ["tabular-nums"], color: colors.text },
+  stepUnit: { fontFamily: fonts.body, fontSize: type.cardTitle, color: colors.secondary },
   stepHelper: { fontSize: type.support, color: colors.secondary, marginTop: 2, textAlign: "center" },
   divider: { height: 1, backgroundColor: colors.hairline, marginVertical: space.md },
   attribution: { fontSize: 12, color: colors.secondary, textAlign: "center", marginTop: space.lg, lineHeight: 17 },
