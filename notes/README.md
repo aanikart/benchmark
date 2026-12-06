@@ -4,6 +4,8 @@
 
 The [sprint report](../docs/sprint-report.html) records the delivered bench finder, route planner, voice guide and standalone build checks. The December 6 Sprint 2 instructions set the focus on finding benches and optimizing walking routes. The dated proposals below preserve earlier directions and their implementation history.
 
+The [demo script and recording guide](../docs/benchmark-demo-script.md) provides a timed narration, exact screen actions, setup steps and fallback wording based on that report. Rehearse from the [single-presenter PDF](../output/pdf/benchmark-demo-script.pdf) or [two-presenter PDF](../output/pdf/benchmark-two-presenter-script.pdf).
+
 ## Earlier Benchmark proposals
 
 **The proposal and implementation guide in `current/` preserve the earlier check-in and gait-analysis direction.** Sprint 2 adds a separate voice guide for benches, route choices, and rest settings; it does not analyze recordings. The voice-agent design describes a broader, proposed gait-analysis extension, with its own architecture and adversarial review.
