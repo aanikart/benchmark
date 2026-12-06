@@ -1,0 +1,271 @@
+<div id="benchmark-gears-preview" class="viz-dotted-background">
+  <div class="bm-preview-label">INTERACTIVE CONCEPT · SIMULATED WALK DATA</div>
+  <section class="bm-phone" aria-label="Benchmark walking session concept">
+    <header class="bm-header"><span class="bm-brand">benchmark<span aria-hidden="true"> /</span></span><span class="bm-local">Your pace.</span></header>
+    <div id="bm-screen"></div>
+  </section>
+  <div class="bm-preview-controls" aria-label="Concept preview controls">
+    <button type="button" id="bm-next" class="cursor-interaction">Preview next moment</button>
+    <button type="button" id="bm-signal" class="cursor-interaction">Preview signal loss</button>
+  </div>
+  <div class="bm-preview-label" id="bm-announcement" role="status" aria-live="polite">Choose a duration, then start the preview.</div>
+</div>
+<style>
+  #benchmark-gears-preview {
+    --bm-bg: light-dark(#fbf7ef, #17221e);
+    --bm-surface: light-dark(#ffffff, #22312a);
+    --bm-ink: light-dark(#14231f, #f2f5eb);
+    --bm-muted: light-dark(#4f5d58, #bfcdc4);
+    --bm-green: light-dark(#0b6841, #9fe0b8);
+    --bm-on-green: light-dark(#ffffff, #103221);
+    --bm-soft: light-dark(#e0efe5, #294635);
+    --bm-line: light-dark(#dddcd2, #435247);
+    --bm-amber: light-dark(#765114, #f6d39b);
+    --bm-amber-bg: light-dark(#fff1cf, #46371f);
+    padding: 14px 12px 18px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--bm-ink);
+  }
+  #benchmark-gears-preview * { box-sizing: border-box; }
+  #benchmark-gears-preview .bm-preview-label { font-size: 11px; letter-spacing: .055em; text-align: center; color: var(--bm-muted); line-height: 1.5; margin: 0 auto 12px; max-width: 390px; }
+  #benchmark-gears-preview .bm-phone { background: var(--bm-bg); border: 1px solid var(--bm-line); border-radius: 28px; max-width: 390px; margin: 0 auto; padding: 25px 24px 20px; overflow-wrap: break-word; }
+  #benchmark-gears-preview .bm-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 34px; }
+  #benchmark-gears-preview .bm-brand { font-size: 20px; font-weight: 650; letter-spacing: -.8px; }
+  #benchmark-gears-preview .bm-brand span { color: var(--bm-green); }
+  #benchmark-gears-preview .bm-local { font-size: 12px; color: var(--bm-muted); }
+  #benchmark-gears-preview h2 { font-size: 32px; line-height: 1.15; letter-spacing: -1px; font-weight: 600; margin: 0 0 12px; }
+  #benchmark-gears-preview h3 { font-size: 17px; line-height: 1.35; font-weight: 600; margin: 0 0 12px; }
+  #benchmark-gears-preview p { font-size: 15px; line-height: 1.5; margin: 0 0 22px; color: var(--bm-muted); }
+  #benchmark-gears-preview .bm-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--bm-green); margin: 0 0 12px; }
+  #benchmark-gears-preview .bm-group { margin-bottom: 26px; }
+  #benchmark-gears-preview .bm-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  #benchmark-gears-preview button { font: inherit; color: var(--bm-ink); background: var(--bm-surface); border: 1px solid var(--bm-line); border-radius: 13px; padding: 12px; min-height: 48px; line-height: 1.25; }
+  #benchmark-gears-preview button[aria-pressed="true"] { background: var(--bm-green); color: var(--bm-on-green); border-color: var(--bm-green); }
+  #benchmark-gears-preview .bm-duration button { flex: 1; font-size: 17px; font-weight: 600; padding: 12px 6px; }
+  #benchmark-gears-preview .bm-mode button { flex: 1; text-align: left; font-size: 16px; }
+  #benchmark-gears-preview .bm-mode button small { display: block; font-size: 12px; margin-top: 5px; opacity: .9; }
+  #benchmark-gears-preview .bm-primary { display: block; width: 100%; background: var(--bm-green); color: var(--bm-on-green); border-color: var(--bm-green); font-size: 17px; font-weight: 600; margin-top: 16px; }
+  #benchmark-gears-preview .bm-secondary { display: block; width: 100%; font-size: 16px; margin-top: 10px; }
+  #benchmark-gears-preview .bm-memory { background: var(--bm-soft); padding: 16px; border-radius: 16px; margin-bottom: 22px; }
+  #benchmark-gears-preview .bm-memory strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 5px; }
+  #benchmark-gears-preview .bm-memory p { font-size: 13px; margin: 0; color: var(--bm-ink); }
+  #benchmark-gears-preview .bm-note { font-size: 12px; text-align: center; margin: 13px 0 0; }
+  #benchmark-gears-preview .bm-clock { margin: 30px 0 24px; text-align: center; }
+  #benchmark-gears-preview .bm-clock strong { display: block; font-size: 67px; letter-spacing: -4px; line-height: 1; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #benchmark-gears-preview .bm-clock span { display: block; margin-top: 12px; font-size: 14px; color: var(--bm-muted); }
+  #benchmark-gears-preview .bm-track { display: flex; gap: 5px; margin: 0 0 10px; height: 8px; }
+  #benchmark-gears-preview .bm-track span { flex: 1; background: var(--bm-line); border-radius: 5px; }
+  #benchmark-gears-preview .bm-track .bm-done { background: var(--bm-green); }
+  #benchmark-gears-preview .bm-phase-labels { display: flex; justify-content: space-between; gap: 8px; color: var(--bm-muted); font-size: 12px; margin-bottom: 25px; }
+  #benchmark-gears-preview .bm-rhythm { text-align: center; padding: 18px 12px; border-radius: 16px; background: var(--bm-soft); margin-bottom: 20px; }
+  #benchmark-gears-preview .bm-rhythm strong { display: block; font-size: 20px; font-weight: 600; margin-bottom: 5px; }
+  #benchmark-gears-preview .bm-rhythm span { font-size: 13px; }
+  #benchmark-gears-preview .bm-rhythm button { margin-top: 14px; width: 100%; background: var(--bm-bg); font-size: 14px; }
+  #benchmark-gears-preview .bm-warning { background: var(--bm-amber-bg); color: var(--bm-amber); }
+  #benchmark-gears-preview .bm-actions button { flex: 1; font-size: 16px; }
+  #benchmark-gears-preview .bm-feedback button { width: 100%; text-align: left; margin-bottom: 8px; font-size: 15px; }
+  #benchmark-gears-preview .bm-summary { margin: 26px 0; }
+  #benchmark-gears-preview .bm-summary strong { display: block; font-size: 43px; line-height: 1.15; font-weight: 550; letter-spacing: -1.5px; }
+  #benchmark-gears-preview .bm-summary span { font-size: 14px; color: var(--bm-muted); }
+  #benchmark-gears-preview .bm-divider { border: 0; border-top: 1px solid var(--bm-line); margin: 24px 0; }
+  #benchmark-gears-preview .bm-preview-controls { max-width: 390px; margin: 14px auto 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  #benchmark-gears-preview .bm-preview-controls button { flex: 1; font-size: 12px; background: var(--bm-bg); color: var(--bm-muted); }
+  #benchmark-gears-preview button:disabled { opacity: .55; cursor: default; }
+  @media (max-width: 360px) {
+    #benchmark-gears-preview { padding: 12px 4px; }
+    #benchmark-gears-preview .bm-phone { padding: 23px 18px 18px; border-radius: 22px; }
+    #benchmark-gears-preview h2 { font-size: 29px; }
+    #benchmark-gears-preview .bm-mode button { font-size: 14px; padding: 12px 10px; }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('benchmark-gears-preview');
+  const screen = root.querySelector('#bm-screen');
+  const next = root.querySelector('#bm-next');
+  const signalButton = root.querySelector('#bm-signal');
+  const announcement = root.querySelector('#bm-announcement');
+  const defaults = { stage: 'setup', minutes: 10, mode: 'easy', phase: 0, paused: false, signal: true, hadGap: false, quiet: false, preferQuiet: false, feedback: '', saved: false };
+  let state = { ...defaults };
+  let audioContext = null;
+  let audioEnd = null;
+  let playing = false;
+  const modes = ['easy', 'gears'];
+  const feedbacks = ['Comfortable', 'Too much', 'Distracting'];
+
+  function restore(snapshot) {
+    const candidate = snapshot && snapshot.privateContent;
+    if (!candidate || candidate.version !== 1) return;
+    const v = candidate.session;
+    if (!v || !['setup', 'walk', 'summary'].includes(v.stage)) return;
+    state = {
+      ...defaults,
+      stage: v.stage,
+      minutes: [5, 10, 15, 20].includes(v.minutes) ? v.minutes : 10,
+      mode: modes.includes(v.mode) ? v.mode : 'easy',
+      phase: Math.max(0, Math.min(2, Number(v.phase) || 0)),
+      paused: v.paused === true,
+      signal: v.signal !== false,
+      hadGap: v.hadGap === true,
+      quiet: v.quiet === true,
+      preferQuiet: v.preferQuiet === true,
+      feedback: feedbacks.includes(v.feedback) ? v.feedback : '',
+      saved: v.saved === true
+    };
+  }
+
+  function persist() {
+    if (window.openai && window.openai.setWidgetState) {
+      window.openai.setWidgetState({
+        modelContent: { concept: 'Benchmark personal walking gears', previewDurationMinutes: state.minutes, previewMode: state.mode, previewScreen: state.stage, simulatedFeedback: state.feedback || null },
+        privateContent: { version: 1, session: state }
+      }).catch(() => {});
+    }
+  }
+
+  function stopAudio() {
+    clearTimeout(audioEnd);
+    audioEnd = null;
+    playing = false;
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+  }
+
+  function finishPreview() {
+    stopAudio();
+    state.stage = 'summary';
+    state.paused = false;
+    state.saved = false;
+    state.feedback = '';
+  }
+
+  function render() {
+    const purposeful = state.mode === 'gears' && state.phase === 1;
+    const cadence = purposeful ? 108 : 96;
+    next.disabled = state.stage === 'summary';
+    signalButton.disabled = state.stage !== 'walk';
+    signalButton.textContent = state.signal ? 'Preview signal loss' : 'Restore preview signal';
+    announcement.textContent = state.stage === 'setup' ? 'Choose a duration, then start the preview.' : state.stage === 'walk' ? 'Preview controls advance the story. No motion is being measured.' : 'Illustrative session summary. No real walking data were collected.';
+
+    if (state.stage === 'setup') {
+      screen.innerHTML = `
+        <div class="bm-eyebrow">A little time for yourself</div>
+        <h2>Your next walk.</h2>
+        <p>A session that fits your day, at your own pace.</p>
+        <div class="bm-group"><h3>How much time do you have?</h3>
+          <div class="bm-row bm-duration" role="group" aria-label="Walk duration">${[5,10,15,20].map(n => `<button type="button" data-minutes="${n}" aria-pressed="${n === state.minutes}" aria-label="${n} minutes">${n}<small style="display:block;font-size:12px;font-weight:400;margin-top:4px">min</small></button>`).join('')}</div>
+        </div>
+        <div class="bm-group"><h3>How would you like to walk?</h3>
+          <div class="bm-row bm-mode" role="group" aria-label="Walking session style">
+            <button type="button" data-mode="easy" aria-pressed="${state.mode === 'easy'}">Easy<small>One familiar rhythm</small></button>
+            <button type="button" data-mode="gears" aria-pressed="${state.mode === 'gears'}">Change gears<small>Easy + purposeful</small></button>
+          </div>
+        </div>
+        <div class="bm-memory"><strong>${state.preferQuiet ? 'A quieter walk this time.' : state.feedback === 'Too much' ? 'Make a little room to ease up.' : state.mode === 'easy' ? 'A rhythm you know.' : 'Two rhythms. Both yours.'}</strong><p>${state.preferQuiet ? 'You found the cues distracting. This session starts quietly.' : state.feedback === 'Too much' ? 'A shorter easy walk is selected. You can change it.' : state.mode === 'easy' ? 'Your last easy walk felt comfortable. Start there again.' : 'Alternate between the easy and purposeful rhythms you chose on previous walks.'}</p></div>
+        <button type="button" class="bm-primary" data-action="start">Start ${state.minutes}-minute walk</button>
+        <p class="bm-note">Indoors or outdoors. Put your phone in your pocket.</p>`;
+    } else if (state.stage === 'walk') {
+      const remaining = state.phase === 0 ? `${state.minutes}:00` : state.phase === 1 ? `${Math.max(1, state.minutes - 2)}:00` : '1:00';
+      const title = state.paused ? 'Take your time.' : !state.signal ? 'Just keep it easy.' : purposeful ? 'Find your next gear.' : state.phase === 2 ? 'Finish gently.' : 'Settle into your walk.';
+      screen.innerHTML = `
+        <div class="bm-eyebrow">${state.paused ? 'Paused' : state.quiet ? 'Quiet walk' : purposeful ? 'Your purposeful rhythm' : 'Your easy rhythm'}</div>
+        <h2>${title}</h2>
+        <div class="bm-clock"><strong>${remaining}</strong><span>left in your ${state.minutes}-minute break</span></div>
+        <div class="bm-track" aria-hidden="true">${[0,1,2].map(i=>`<span class="${i <= state.phase ? 'bm-done' : ''}"></span>`).join('')}</div>
+        <div class="bm-phase-labels"><span>Settle in</span><span>${state.mode === 'gears' ? 'Change gears' : 'Easy walking'}</span><span>Ease out</span></div>
+        <div class="bm-rhythm ${!state.signal ? 'bm-warning' : ''}">
+          <strong>${!state.signal ? 'Rhythm feedback paused' : state.paused ? 'Cues are paused' : state.quiet ? 'Room for your own rhythm' : `${cadence} steps / min`}</strong>
+          <span>${!state.signal ? 'Motion data are unavailable. The time budget continues.' : state.paused ? 'Your break still ends at the original time.' : state.quiet ? 'The session continues without pace cues.' : 'A familiar reference, not a score.'}</span>
+          ${state.signal && !state.paused && !state.quiet ? `<button type="button" data-action="audio">${playing ? 'Stop rhythm sample' : 'Hear an 8-second rhythm sample'}</button>` : ''}
+        </div>
+        <div class="bm-row bm-actions"><button type="button" data-action="pause">${state.paused ? 'Resume' : 'Pause'}</button><button type="button" data-action="finish">Finish preview</button></div>
+        <button type="button" class="bm-secondary" data-action="ease">${state.mode === 'gears' && !state.quiet ? 'Switch to easy' : state.quiet ? 'Turn cues back on' : 'Quiet the cues'}</button>
+        <p class="bm-note">Follow what feels comfortable. You can finish anytime.</p>`;
+    } else {
+      const observed = state.minutes - (state.hadGap ? 2 : 1);
+      screen.innerHTML = `
+        <div class="bm-eyebrow">A walk to build on</div>
+        <h2>You made time.</h2>
+        <div class="bm-summary"><strong>${observed}m 20s</strong><span>walking observed in a ${state.minutes}-minute session</span></div>
+        <div class="bm-memory"><strong>${state.hadGap ? 'One minute without measurement' : '40 seconds paused'}</strong><p>${state.hadGap ? 'Also 40 seconds paused. Missing time has not been counted as walking.' : 'Pauses stayed inside your time budget. No catching up.'}</p></div>
+        <h3>How did that feel?</h3>
+        <div class="bm-feedback" role="group" aria-label="Session feedback">${feedbacks.map(f => `<button type="button" data-feedback="${f}" aria-pressed="${state.feedback === f}">${f}</button>`).join('')}</div>
+        ${state.feedback ? `<p class="bm-note">${state.feedback === 'Comfortable' ? 'Keep this session available to repeat.' : state.feedback === 'Too much' ? 'Next time, offer a shorter easy walk.' : 'Next time, start with quiet cues.'}</p>` : ''}
+        <button type="button" class="bm-primary" data-action="save">${state.saved ? 'Back to Today' : 'Save this walk'}</button>
+        ${state.saved ? '<p class="bm-note">Saved in this concept preview.</p>' : ''}`;
+    }
+    screen.querySelectorAll('button').forEach(button => button.classList.add('cursor-interaction'));
+  }
+
+  async function sampleAudio() {
+    if (playing) { stopAudio(); render(); return; }
+    const AudioConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioConstructor) { announcement.textContent = 'Audio preview is unavailable in this browser.'; return; }
+    try {
+      const context = new AudioConstructor();
+      audioContext = context;
+      await context.resume();
+      if (audioContext !== context) return;
+      const cadence = state.mode === 'gears' && state.phase === 1 ? 108 : 96;
+      const start = context.currentTime + .08;
+      for (let t = 0; t < 8; t += 60 / cadence) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 420;
+        gain.gain.setValueAtTime(0, start + t);
+        gain.gain.linearRampToValueAtTime(.055, start + t + .008);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + t + .075);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(start + t); oscillator.stop(start + t + .085);
+      }
+      playing = true;
+      render();
+      audioEnd = setTimeout(() => { stopAudio(); render(); }, 8200);
+    } catch (_) { stopAudio(); render(); announcement.textContent = 'Audio preview could not start. The visual preview is still available.'; }
+  }
+
+  screen.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !screen.contains(button)) return;
+    if (button.dataset.minutes) state.minutes = Number(button.dataset.minutes);
+    if (button.dataset.mode) state.mode = button.dataset.mode;
+    if (button.dataset.feedback) { state.feedback = button.dataset.feedback; state.saved = false; }
+    switch (button.dataset.action) {
+      case 'start': state = { ...state, stage: 'walk', phase: 0, signal: true, hadGap: false, quiet: state.preferQuiet, paused: false, saved: false }; break;
+      case 'pause': stopAudio(); state.paused = !state.paused; break;
+      case 'finish': finishPreview(); break;
+      case 'ease': stopAudio(); if (state.mode === 'gears' && !state.quiet) state.mode = 'easy'; else state.quiet = !state.quiet; break;
+      case 'audio': sampleAudio(); return;
+      case 'save': if (state.saved) { state.stage = 'setup'; if (state.feedback === 'Too much') { state.mode = 'easy'; state.minutes = 5; } } else { state.saved = true; if (state.feedback === 'Distracting') state.preferQuiet = true; } break;
+    }
+    render(); persist();
+    if (event.detail === 0) {
+      const entry = Object.entries(button.dataset)[0];
+      const replacement = entry && Array.from(screen.querySelectorAll('button')).find(candidate => candidate.dataset[entry[0]] === entry[1]);
+      (replacement || screen.querySelector('button'))?.focus();
+    }
+  });
+
+  next.addEventListener('click', () => {
+    stopAudio();
+    if (state.stage === 'setup') state = { ...state, stage: 'walk', phase: 0, signal: true, hadGap: false, paused: false, quiet: state.preferQuiet };
+    else if (state.phase < 2) { state.phase++; state.paused = false; }
+    else finishPreview();
+    render(); persist();
+  });
+
+  signalButton.addEventListener('click', () => {
+    stopAudio(); state.signal = !state.signal; state.hadGap = state.hadGap || !state.signal; render(); persist();
+  });
+
+  restore(window.openai && window.openai.widgetState);
+  render();
+  window.addEventListener('openai:set_globals', event => {
+    if (event.detail && event.detail.globals && event.detail.globals.widgetState) {
+      stopAudio(); restore(event.detail.globals.widgetState); render();
+    }
+  });
+  window.addEventListener('pagehide', stopAudio);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopAudio(); render(); } });
+})();
+</script>
