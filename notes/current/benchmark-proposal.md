@@ -2,6 +2,20 @@
 
 [Notes home](../README.md) · [Implementation guidelines](benchmark-implementation-guide.md)
 
+**Next extension work:** the [exceptional-experience action tracker](benchmark-extension-action-items.md)
+translates the latest brainstorm into 35 prioritized tasks and acceptance criteria.
+It describes proposed work; the delivery status below remains the implemented baseline.
+
+**Latest experience update · December 6, 2026.** Benchmark now connects a repeatable
+recording setup, source-owned remembered moments, and dated accounts of walks the
+user confirms they took. Plans and walk entries remain distinct; linking a recording
+is optional. Supabase supports explicit backup of selected walk notes, with media
+remaining local. Contextual route explanations and optional read-aloud extend the
+existing screens. Conversational intent control, automated framing, and measurement
+remain gated experiments. See the [integrated implementation review](benchmark-integrated-implementation-review.md)
+for delivery, verification, and live-service limits, and the
+[experience design rationale](benchmark-integrated-experience-proposal.md).
+
 **Latest direction · 17 November 2026:** Repeatable video check-ins that compare walking with a personal reference. This proposal supersedes the archived bench-finder and walking-coach concepts. The optional web paused-frame overlay is implemented; validated gait analysis and native pose inference remain future work.
 
 

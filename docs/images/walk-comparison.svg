@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="216" viewBox="0 0 840 216" role="img" aria-labelledby="t d">
+<title id="t">Coupa Cafe to The Burghers of Calais</title>
+<desc id="d">The direct walk is 0.36 miles with no planned rest. The 0.37-mile bench route adds about 0.014 miles and divides the walk into stretches of 0.19 and 0.18 miles.</desc>
+<rect width="840" height="216" rx="18" fill="#f3f0e5"/>
+<g font-family="Arial, sans-serif" fill="#294b3c">
+<text x="25" y="50" font-size="21">Direct</text><text x="25" y="139" font-size="21">Via a bench</text>
+<g fill="none" stroke-linecap="round" stroke-width="6"><path d="M169 46H705" stroke="#96784f"/><path d="M169 134H726" stroke="#4c7254"/></g>
+<g fill="#294b3c"><circle cx="169" cy="46" r="7"/><circle cx="705" cy="46" r="7"/><circle cx="169" cy="134" r="7"/><circle cx="726" cy="134" r="7"/></g>
+<rect x="436" y="117" width="34" height="34" rx="9" fill="#294b3c"/>
+<path d="m442 134 18-4 4 2-18 4zm2-6 15-3v4l-15 3zm2 9v5m13-8v5" fill="#f8ebcc" stroke="#f8ebcc" stroke-width="1.5"/>
+<g text-anchor="middle" fill="#526151" font-size="17"><text x="435" y="81">0.36 mi without a planned rest</text><text x="309" y="168">0.19 mi</text><text x="593" y="168">0.18 mi</text></g>
+<g font-size="18" font-weight="bold" text-anchor="end"><text x="814" y="52">0.36 mi</text><text x="814" y="140">0.37 mi</text></g>
+<text x="25" y="201" font-size="15" fill="#526151">Distances follow mapped paths. Seat access and availability are unconfirmed.</text>
+</g></svg>

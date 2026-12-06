@@ -1,25 +1,30 @@
 # Benchmark
 
-Benchmark's Expo SDK 58 + TypeScript application uses Expo Router. The app includes
-a focused campus route planner, manual step-by-step guide, saved walks, and a
-local video check-in prototype. The check-in workflow supports capture/import,
-setup references, paired replay, notes, bookmarks, and previewable notes export.
-Web offers optional paused-frame MediaPipe landmark overlays for Knee, Hip, and
-Upper body. Native Check-ins remain clip-only. Joint metrics and automated
-improvement claims are not implemented.
+Benchmark helps people with walking limitations find a mapped campus bench and compare routes by total miles and the longest walk between suitable seats. The app uses Expo SDK 58, TypeScript and nested Expo Router navigation. The first-run walkthrough opens the preference editor or bench finder. Reopen it through **How it works**. Saved preferences retain the distance in miles, optional minutes and assumed mph, and support requirements for backrests and armrests. A route counts a requested feature only when the map documents it. On the Plan tab, choose **Find a bench** or build a walk from two places. In the results, open the map to inspect different routes before choosing one. Open **Ask the walk guide** for short questions about benches, rest preferences and the current comparison. **My walks** holds saved plans, dated notes, optional local recordings and selected-note backup.
 
-## Project documentation
+[Illustrated sprint report](../docs/sprint-report.html) · [Course brief](../docs/final-project-instruction.pdf) · [Database setup](supabase/README.md)
 
-- [Feedback implementation review](../notes/current/benchmark-implementation-review.md) — current verification evidence and limitations.
-- [Action tracker](../notes/current/benchmark-feedback-action-items.md) — implemented work and remaining study/validation gates.
-- [Implemented visual design](DESIGN.md) — typography, glass materials, palette, and screen conventions.
-- [Latest styling review](../notes/current/benchmark-design-review.md) — native screenshots, feedback addressed, and validation limits.
-- [Notes home](../notes/README.md) — documentation navigation and current status.
-- [Current Benchmark proposal](../notes/current/benchmark-proposal.md) — newest product purpose and user experience.
-- [Current implementation guidelines](../notes/current/benchmark-implementation-guide.md) — pose-estimation choices, architecture, and validation gates.
-- [Original instructions](../notes/instructions/README.md) — numbered in creation order.
-- [Shared build guide](../notes/reference/build-guide.md) — course requirements and general guidance.
-- [Archived route-planner plan](../notes/archive/bench-finder/api-first-plan.md) — technical context for the existing implementation.
+## Standalone Android classroom preview
+
+Install the [ARM64 APK](../output/android/benchmark-sprint2-arm64.apk) on a compatible Android phone or emulator. Open **Benchmark USB**. Its JavaScript, fonts, campus places, route graph and maps are bundled. You can find a bench, build a route, follow the guide and save a walk without Metro or Expo Go.
+
+For live routing and spoken questions, connect a USB-debugging-enabled device to your development computer. The preview talks to a loopback-only endpoint on the device. From this directory, use Node 22.23.3, install dependencies and provide server-only `ORS_API_KEY` and `OPENAI_API_KEY` in `.env`. Then run:
+
+```sh
+adb install -r ../output/android/benchmark-sprint2-arm64.apk
+adb reverse tcp:8787 tcp:8787
+BENCHMARK_API_HOST=127.0.0.1 npm run dev:api
+```
+
+For the included preview’s optional note backup, use a local Supabase stack with the standard local anon key. In a separate terminal with Docker running, initialize the CLI config if needed and start the stack from this directory. The CLI applies the migration in `supabase/migrations`.
+
+```sh
+npx supabase init
+npx supabase start
+adb reverse tcp:54321 tcp:54321
+```
+
+Choose **My walks → Back up walk notes** and sign in to that local project. To use a different public key or hosted project, supply its URL and publishable/anon key using the variables in `.env.example` and rebuild with `node scripts/build-usb-preview.cjs --install`. The script requires an Android SDK, JDK and Node 22. It emits `dist/benchmark-usb-arm64.apk`, with a separate application ID and a local signing key. The EAS preview profile uses the course application ID and credentials. For an untethered network-enabled build, set both HTTPS API URLs and the Supabase public settings in the build environment.
 
 ## Start with Expo Go
 
@@ -50,6 +55,13 @@ and phone on the same network. If the network blocks local connections, try
 
 ### Expo Go startup troubleshooting
 
+- **Web reload says “Requiring unknown module” during a code edit:** the installed
+  SDK 58 development server can invalidate its server-rendering module registry
+  while a request is still rendering. Finish the edit, stop Expo, and restart
+  `npx expo start`; then reload the page. Settled reloads passed our checks. Disabling
+  async routes did not fix the concurrent-edit race, so the original configuration
+  and dependency versions are retained. This is a known development-server limitation;
+  it does not establish a production-rendering failure.
 - **“No usable data found” when scanning:** check the launch target first. A
   development-client link such as `exp+team-18://expo-development-client/...`
   is for the installed custom development app. In the running Expo terminal,
@@ -78,8 +90,12 @@ Expo documents this automatic target selection in its
 src/app/_layout.tsx       Root navigation and providers
 src/app/index.tsx         Entry redirect
 src/app/(tabs)/plan/      Compact form, place/preferences editors, help, comparison, manual guide
-src/app/(tabs)/saved/     Saved outings
+src/app/(tabs)/saved/     Saved plans and dated walk-entry retrieval
 src/app/(tabs)/checkins/  Video capture/import, comparison, notes and setup references
+src/app/walks/            Explicit walk-entry creation, editing, linking and export
+src/app/account.tsx       Optional sign-in and selected walk-note backup
+src/services/journal/     Local walk journal, validation and optimistic updates
+src/services/cloud/       Account-scoped durable backup queue and Supabase client
 src/app/places/           Place details
 src/app/modals/           Save flow
 src/features/planner/    Planner state and view models
@@ -97,14 +113,12 @@ code outside that directory.
 
 ## Move to your group's development build
 
-**Before shared or EAS builds, the teaching team must configure your group.**
-The `com.example.cs147lfinalstarter` identifiers in `app.json` are placeholders
-for local native builds. The teaching team will push a commit that replaces both `ios.bundleIdentifier` and
-`android.package` with your group's unique identifiers and sets the Expo owner,
-EAS project ID (`extra.eas.projectId`), slug, and URL scheme. Do not register the
-placeholder identifiers for your group's app.
+This checkout has Team 18's application identifiers, Expo owner, and EAS project
+in `app.json`. Before shared builds, verify that you are signed in with an invited
+account and that `eas project:info` matches the intended Team 18 project. Coordinate
+changes to those identifiers with the teaching team.
 
-After that configuration, one build leader installs the development client:
+For a custom development build, one build leader installs the development client:
 
 ```sh
 npx expo install expo-dev-client
@@ -176,16 +190,9 @@ These commands compile native apps. They differ from `npm run ios` and
 `npm run android`, which open Expo Go. Rebuild your development app after adding
 native libraries or changing native configuration.
 
-## Replace the placeholder branding
+## Icon and splash artwork
 
-The app display name in `app.json` is `Benchmark`. Replace `assets/icon.png`,
-`assets/adaptive-icon.png`, and `assets/splash-icon.png` with your own PNGs. The
-included images are all 1024 x 1024; the app icon is opaque and the adaptive/splash
-images have transparent backgrounds. Adjust the splash plugin's background color
-and image width in `app.json` as needed.
-
-Verify the installed icon and splash screen in a **preview build**. Rebuild after
-changing these native assets.
+The park bench inside a location pin identifies Benchmark at launcher size. Editable artwork, opaque iOS icons, adaptive Android foreground/monochrome layers, favicon and light/dark splash marks live in [assets/images](assets/images). Running `uv run scripts/export-brand.py` from this directory regenerates the brand PNGs. Rebuild native apps after changing these assets.
 
 ## Checks and credentials
 
@@ -212,8 +219,7 @@ Keep passwords, signing files, and server-side keys out of the repository.
 
 ## Running the existing route planner
 
-This section describes the implemented app. For the newest pose-based direction,
-follow the [current implementation guidelines](../notes/current/benchmark-implementation-guide.md).
+The catalog and offline route graph cover the bounded Stanford campus area. A downloaded OpenStreetMap extract supports bench search and walking routes in a standalone build without contacting a server. The optional online service refreshes places and requests openrouteservice walking directions.
 
 The app plans walks on the Stanford campus from real OpenStreetMap places and real
 openrouteservice walking routes. Expo starts both the app and its server API:
@@ -230,9 +236,7 @@ prefix it with `EXPO_PUBLIC_`. Restart Expo after changing credentials or server
 No second process is required. This uses [Expo Router API routes](https://docs.expo.dev/router/web/api-routes/).
 
 The phone must reach Expo over your LAN or `npm run start:tunnel`. The route API uses the
-same port and tunnel, including HTTPS for Expo's tunnel hostname. Release builds require
-`EXPO_PUBLIC_OUTING_API_URL` pointing to a deployed service; a running development laptop
-is not a production backend. This local service uses process-memory quotas and caches;
+same port and tunnel, including HTTPS for Expo's tunnel hostname. Set `EXPO_PUBLIC_OUTING_API_URL` to an HTTPS service for live routing in a distributed build. Without it, the app uses the campus paths bundled in the binary. This local service uses process-memory quotas and caches;
 deployment still needs authentication and shared quotas.
 
 ### Route-service troubleshooting and latency
@@ -276,30 +280,43 @@ npm run smoke:live  # real openrouteservice requests (uses quota; run deliberate
 - `src/` — screens, components, planner state, local SQLite storage.
 - `tests/`, `smoke/` — deterministic tests and the live smoke test.
 
-### Not built yet
+### Downloaded routing
 
-Supabase sign-in, cloud sync, a production deployment of `outing-api`, automatic GPS
-navigation, location/map-pin starting points, native pose inference, validated gait measurements,
-and original icon/splash artwork remain future work. The manual walking guide is implemented.
+The bundled graph comes from the [OpenStreetMap campus extract](https://api.openstreetmap.org/api/0.6/map?bbox=-122.1825,37.418,-122.157,37.437) under the [Open Database License](https://www.openstreetmap.org/copyright). Regenerate it with `python3 scripts/record-campus-paths.py`. The extractor retains mapped pedestrian ways and expressly walkable cycleways, with access and barrier filtering. A* finds the shortest connected path on this limited graph. The ranking considers a bounded set of seat detours, applies the same limits as live routing and separately calculates the return. A place can sit about 0.037 miles from the path endpoint. A planned intermediate rest must sit within about 0.0062 miles. Current conditions and access remain unverified.
 
-Attribution: places © OpenStreetMap contributors; routes © openrouteservice.org by HeiGIT.
+### Voice setup
 
+Set `OPENAI_API_KEY` on the Node 22 server. Expo serves `GET /voice-api` for availability and `POST /voice-api` for a short recorded question. The optional `npm run dev:api` serves voice and routing on port 8787. Set `EXPO_PUBLIC_VOICE_API_URL` to the full HTTPS voice endpoint for distributed builds. Recording starts on an explicit tap. Tap to send, or wait for the 15-second cap. Browser recording requires HTTPS or localhost.
+
+The server asks `gpt-realtime-2.1` to identify the question and requested seat features. The app looks up the facts in its local catalog or current comparison, displays the answer and reads it with device speech. Choosing an on-screen question works without audio permission or a network connection. [Realtime model](https://developers.openai.com/api/docs/models/gpt-realtime-2.1)
 
 ## Current interaction flows and storage
 
 - **Plan:** select a starting point and destination, review rest preferences, and request a route.
   Destination browsing and preferences use focused editors; cancelling preserves the plan.
   Minutes mode converts an explicitly assumed pace into a distance preference. Route-time
-  illustrations use a generic 150 ft/min and are not personal capacity measurements.
+  illustrations use an illustrative pace expressed in mph and are not personal capacity measurements.
 - **Choose and follow:** a recommendation respects the chosen mapped-rest preference among
   the returned routes. Alternatives and no-match/incomplete-search states remain visible.
   The walking guide advances manually. A full-screen map preserves the selected geometry.
-- **My walks:** save a plan, edit its name/notes, plan it again, or delete it after inline confirmation.
-  Native outings use SQLite; browser outings use localStorage. Saved plans are snapshots,
-  not confirmations of present seat availability.
+- **My walks:** switch between reusable Plans and dated Walk entries. An entry requires
+  confirmation that the walk happened; finishing the manual guide does not create one.
+  Entries work independently of routing and can explicitly link existing recordings.
+  Repeating a plan shows its latest dated personal observation and offers keeping or
+  reviewing preferences. Native plans use SQLite; browser plans use localStorage.
+  Walk entries use serialized AsyncStorage on native and transactional IndexedDB on web.
+  Saved plans do not confirm present seat availability.
 - **Check-ins:** use a setup note/photo, record or import a clip, choose a walking segment,
-  save a reference, and compare a later clip at actual speed. Notes/bookmarks remain local.
-  Export preview contains notes/setup metadata only; it does not export the videos.
+  save a reference, and compare a later clip at actual speed. Repeat setup has three stages;
+  narrow comparisons offer This check-in / Reference / Show both. Bookmarks belong to
+  the chosen source and can replay the original outside an edited segment. Literal setup
+  differences are inspectable. Recorded on is optional and distinct from Added on.
+  Notes/bookmarks remain local. Export previews include only selected text, never videos.
+- **Assistance:** About this route explains the actual returned route and its limitations;
+  the walk guide answers a spoken or tapped question from current planner data. Optional read-aloud also serves route explanations and setup tips.
+- **Backup:** select a walk note and choose Back up these notes. Failed requests remain
+  pending for explicit retry; conflicting copies require review. Signing in alone uploads
+  nothing. [Setup and SQL verification](supabase/README.md).
 
 Browser camera recording requires a supported browser and HTTPS or localhost. If camera
 access is unavailable or denied, video import remains available. Browser recording offers
@@ -309,27 +326,7 @@ video storage and app-local files/metadata on native. Clearing browser site data
 browser walks and recordings; changing origin/port opens a different browser data store.
 These local stores are not cloud backups or an encrypted vault.
 
-The optional web joint overlay estimates landmarks on a paused frame. It does not
-verify framing, camera placement, or walking segments. Native playback remains clip-only.
-Matching setup notes do not establish comparable geometry.
-See the [research protocol](../notes/current/benchmark-feedback-research-protocol.md) for
-human usability and repeat-use studies that remain to be run.
-
-
-### Optional browser joint exploration
-
-Pause a check-in and choose Knee, Hip, or Upper body to request an estimated-joint
-overlay. The MediaPipe Tasks Vision 1.3.0 runtime/WASM and pose model are served
-from the app's `public/mediapipe/` assets on demand (approximately 34 MB total),
-without a runtime CDN dependency. The first request needs those assets to be
-available from the app server; this is not a guarantee of offline browser inference.
-Inference runs in the browser on the paused frame. It does not calculate validated
-joint angles, infer improvement, align strides, or automatically choose walking segments.
-
-The official Google pose fixture produced actual landmark inference in Chromium with
-SwiftShader during integration testing; see the implementation review for evidence.
-That proves the tested inference path, not accuracy on users' walking videos. Native
-platforms retain the clip-only fallback pending a separate native pose integration.
+Existing local recordings can be played and annotated manually. The planner uses mapped places and user-selected rest needs. See the [research protocol](../notes/current/benchmark-feedback-research-protocol.md) for planned human usability studies.
 
 `expo install --check` reports newer SDK 58 patch recommendations for existing packages.
 This change retains the tested dependency versions rather than applying a broad upgrade;

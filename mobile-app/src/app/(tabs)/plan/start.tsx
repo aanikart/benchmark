@@ -1,5 +1,5 @@
 import { Screen } from "../../../components/Glass";
-import { useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import {
@@ -32,6 +32,8 @@ import {
 /** Named starting places from the downloaded catalog. Works without location permission. */
 export default function StartPicker() {
   const router = useRouter();
+  const { picker, near } = useLocalSearchParams<{ picker?: string; near?: string }>();
+  const browsing = picker === "bench";
   const returnToPlan = () =>
     router.canGoBack() ? router.back() : router.replace("/plan");
   const { state, dispatch } = usePlanner();
@@ -57,16 +59,17 @@ export default function StartPicker() {
   return (
     <Screen mood="sage">
       <View style={styles.screen}>
+        {browsing ? <Stack.Screen options={{ title: "Search landmark" }} /> : null}
         <PageIntro
-          title="Where will you begin?"
-          note="A café, a library, a familiar corner."
+          title={browsing ? "Where should we look?" : "Where will you begin?"}
+          note={browsing ? "Choose a landmark to see the closest mapped benches." : "A café, a library, a familiar corner."}
         />
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Search starting places"
+          placeholder={browsing ? "Search landmarks" : "Search starting places"}
           placeholderTextColor={colors.secondary}
-          accessibilityLabel="Search starting places"
+          accessibilityLabel={browsing ? "Search landmarks" : "Search starting places"}
           style={styles.search}
           clearButtonMode="while-editing"
         />
@@ -85,7 +88,7 @@ export default function StartPicker() {
             </View>
           }
           renderItem={({ item }) => {
-            const selected = item.id === state.originId;
+            const selected = item.id === (browsing ? near : state.originId);
             return (
               <Pressable
                 accessibilityRole="radio"
@@ -98,8 +101,12 @@ export default function StartPicker() {
                   .filter(Boolean)
                   .join(", ")}
                 onPress={() => {
-                  dispatch({ type: "setOrigin", id: item.id });
-                  returnToPlan();
+                  if (browsing) {
+                    router.dismissTo({ pathname: "/plan/benches", params: { near: item.id } });
+                  } else {
+                    dispatch({ type: "setOrigin", id: item.id });
+                    returnToPlan();
+                  }
                 }}
                 style={({ pressed }) => [
                   styles.row,
@@ -141,6 +148,9 @@ export default function StartPicker() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
     backgroundColor: "transparent",
     paddingHorizontal: space.lg,
     paddingTop: space.md,

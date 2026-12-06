@@ -2,6 +2,20 @@
 
 [Notes home](../README.md) · [Product proposal](benchmark-proposal.md)
 
+**Next extension work:** follow the [exceptional-experience action tracker](benchmark-extension-action-items.md)
+for the new comparison, capture, question-history, voice, collection, and packet tasks.
+Its acceptance criteria retain this guide's independent measurement gates.
+
+**Latest engineering update · December 6, 2026.** The [integrated implementation
+review](benchmark-integrated-implementation-review.md) documents the delivered local
+journal, explicit recording links, setup/date provenance, bookmark behavior, and
+contextual route help. Browser journal writes use IndexedDB transactions; native
+writes are serialized. Optional Supabase walk-note backup uses account-bound queues,
+version checks, idempotent mutations, explicit conflict review, and permanent deletion
+markers. Follow the [Supabase migration and verification guide](../../mobile-app/supabase/README.md)
+before enabling live backup. These additions do not validate gait measurements or
+infer walking capacity from a video.
+
 **Latest direction · 17 November 2026:** Implementation guidance for the pose-based walking check-in proposal. Extracted from the current proposal to give technical decisions a dedicated home. This guide covers both the implemented browser exploration prototype and future measurement work; it is not evidence of measurement accuracy.
 
 

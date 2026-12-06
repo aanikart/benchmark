@@ -1,8 +1,12 @@
 # Benchmark notes — start here
 
-## Latest Benchmark direction
+## Sprint 2 delivery
 
-**The proposal and implementation guide in `current/` describe the newest Benchmark direction.** The product uses repeatable video check-ins to compare a person's walking with their own reference recording. The voice-agent design is a recommended extension, with its own architecture and adversarial review.
+The [sprint report](../docs/sprint-report.html) records the delivered bench finder, route planner, voice guide and standalone build checks. The December 6 Sprint 2 instructions set the focus on finding benches and optimizing walking routes. The dated proposals below preserve earlier directions and their implementation history.
+
+## Earlier Benchmark proposals
+
+**The proposal and implementation guide in `current/` describe the earlier check-in design.** The product uses repeatable video check-ins to compare a person's walking with their own reference recording. The voice-agent design is a recommended extension, with its own architecture and adversarial review.
 
 | Read in order | File | What it contains |
 |---|---|---|
@@ -11,7 +15,11 @@
 | 3. Recommended voice and agent extension | [**Voice-agent design**](current/benchmark-voice-agent-design.md) | Turn-based `gpt-realtime-2.1`, Supabase, source-linked education, modular architecture, evidence-bound tools, and evaluation gates |
 | Review evidence | [Independent adversarial critique](current/benchmark-voice-agent-review.md) | Original critique of the first draft; the design records each finding's disposition and subsequent API review |
 
-**Status: implemented; validation gates remain.** The app includes the revised route planner and Check-ins for local capture/import, manual video comparison, and observations. Web additionally supports optional MediaPipe estimated-joint overlays on paused frames; native remains clip-only. Validated gait measurements, automatic segmentation, stride alignment, and human product validation remain open. Files in `archive/bench-finder/` describe that older direction; they are not implementation guidelines for the newest proposal.
+**Latest implementation (December 6, 2026):** [Integrated implementation and review](current/benchmark-integrated-implementation-review.md) records repeat setup, source-owned bookmarks, dated walk entries, explicit recording links, contextual help, and optional Supabase walk-note backup. Start here for the latest delivery and test evidence. The [integrated experience proposal](current/benchmark-integrated-experience-proposal.md) preserves the design rationale and its future gates; its layout sketches are not app screenshots.
+
+**Newest extension backlog (December 6, 2026):** [Exceptional-experience action items](current/benchmark-extension-action-items.md) contains 35 proposed tasks for interactive comparison, capture assistance, questions across check-ins, optional voice controls, reference collections, and interactive review packets. It includes dependencies, acceptance criteria, validation, and demo evidence. These extensions are planned work, separate from the delivered baseline above.
+
+**Earlier check-in work.** The December 5 review records a browser-only pose experiment. The delivered Sprint 2 app uses clip-only playback on all platforms. Its walking routes use mapped paths, seats, and the preferences a person chooses.
 
 **Latest implemented styling:** [Visual design specification](../mobile-app/DESIGN.md)
 and [screen review with native screenshots](current/benchmark-design-review.md).
@@ -22,7 +30,7 @@ It analyzes the supplied route-planner feedback against the current app, priorit
 
 **Action checklist (December 5, 2026):** [Detailed feedback action items](current/benchmark-feedback-action-items.md) — delivery status, priorities, dependencies, and acceptance criteria for the current app and separate gait experiments.
 
-**Current implementation evidence:** [Implementation and adversarial review](current/benchmark-implementation-review.md).
+**Current implementation evidence:** [December 6 integrated review](current/benchmark-integrated-implementation-review.md), following the [December 5 feedback implementation review](current/benchmark-implementation-review.md).
 **Human validation still to run:** [Research protocol and session worksheet](current/benchmark-feedback-research-protocol.md), covering minutes comprehension, planner usability, and repeat video check-ins.
 
 ## Instructions and supporting material
@@ -44,6 +52,9 @@ notes/
 │   ├── benchmark-implementation-guide.md  Technical guidance and build gates
 │   ├── benchmark-voice-agent-design.md    Recommended voice/API/database extension
 │   ├── benchmark-voice-agent-review.md    Original independent critique
+│   ├── benchmark-integrated-experience-proposal.md Latest exploration aligned with the current app
+│   ├── benchmark-integrated-implementation-review.md Latest delivered changes and verification
+│   ├── benchmark-extension-action-items.md Newest extension backlog; not yet delivered
 │   ├── benchmark-design-review.md         Latest implemented styling review
 │   ├── benchmark-peer-feedback-review.md Peer feedback, priorities, and experiments
 │   ├── benchmark-feedback-action-items.md Detailed checklist and delivery status
@@ -51,7 +62,9 @@ notes/
 │   ├── benchmark-feedback-research-protocol.md Human-study protocol and worksheet
 │   └── assets/                            Screen-review evidence
 │       ├── design/                        Earlier native styling screenshots
-│       └── feedback-implementation/       Revised Expo web flows and joint preview
+│       ├── feedback-implementation/       Revised Expo web flows and joint preview
+│       ├── integrated-experience/         Proposed layouts, clearly labeled as sketches
+│       └── integrated-implementation/     December app screenshots and native evidence
 ├── instructions/                          Original instructions in creation order
 │   ├── README.md                          Instruction index and numbering rule
 │   ├── 00-brainstorm-ideas.md

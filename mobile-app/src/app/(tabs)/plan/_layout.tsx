@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { BenchmarkTitle } from "../../../components/BenchmarkBrand";
 import { colors, fonts } from "../../../theme/tokens";
 
 export default function PlanLayout() {
@@ -17,7 +18,8 @@ export default function PlanLayout() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="index" options={{ title: "Benchmark" }} />
+      <Stack.Screen name="index" options={{ title: "Benchmark", headerTitle: BenchmarkTitle }} />
+      <Stack.Screen name="benches" options={{ title: "Bench finder" }} />
       <Stack.Screen name="start" options={{ title: "Starting point" }} />
       <Stack.Screen name="destination" options={{ title: "Destination" }} />
       <Stack.Screen

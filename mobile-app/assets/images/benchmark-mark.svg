@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">Benchmark</title>
+  <desc id="description">A small park bench in perspective, cut out of a sunlit map pin on forest green.</desc>
+  <rect id="background" width="128" height="128" fill="#234638"/>
+  <g id="foreground">
+    <path id="marker" fill="#FFF5DC" fill-rule="evenodd" d="
+      M64 12 C42 12 25 28 25 50 C25 69 44 90 60 109 Q64 114 68 109 C84 90 103 69 103 50 C103 28 86 12 64 12 Z
+      M41 40 L80 32 Q83 31 83 35 L83 42 Q83 44 80 45 L41 53 Q39 53 39 51 L39 44 Q39 41 41 40 Z
+      M41 58 L82 49 L91 54 Q94 56 90 58 L85 59 L85 66 Q85 68 83 69 L79 70 Q77 70 77 68
+      L77 61 L55 66 L55 73 Q55 75 53 76 L49 77 Q47 77 47 75 L47 67 L38 62 Q35 60 39 59 Z"/>
+    <path id="rim" fill="#EFBE7B" d="M64 12 C42 12 25 28 25 50 C25 55 26 59 28 63 C26 42 42 21 67 21 C81 21 90 26 97 31 C90 19 78 12 64 12Z"/>
+  </g>
+</svg>

@@ -4,6 +4,8 @@
 
 **Architecture recommendation · 17 November 2026.** This extends the current walking check-in proposal. It is a design, not an implemented feature or validation result. The existing proposal and measurement gates remain authoritative. Provider documentation was checked for this recommendation; native integrations have not been tested on devices.
 
+**Current-app adaptation · December 6, 2026:** the [integrated experience exploration](benchmark-integrated-experience-proposal.md) proposes a smaller next step around the implemented Plan, Check-ins, and My walks screens. Read it for UI rationale and phased scope. The subsequent [integrated implementation review](benchmark-integrated-implementation-review.md) records delivered repeat setup, journal links, contextual read-aloud, and optional walk-note backup; conversational agents and cloud media remain unimplemented. The repository snapshot below predates the December check-in implementation; the [implementation review](benchmark-implementation-review.md) records what now exists. The architecture and measurement boundaries here remain proposals.
+
 ## Recommended direction
 
 Build a **walking-recording assistant and an interactive evidence reviewer**. Voice should help someone reproduce the setup, record without watching the screen, find a relevant comparison, and prepare a useful conversation with their physiotherapist or coach.

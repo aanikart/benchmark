@@ -6,6 +6,8 @@ export type ExclusionReason =
   | "PICNIC_TABLES_OFF"
   | "BACKREST_NOT_MAPPED"
   | "BACKREST_NO"
+  | "ARMRESTS_NOT_MAPPED"
+  | "ARMRESTS_NO"
   | "SHELTER_SEAT_BACKREST_UNATTRIBUTED"
   | "SHELTER_TYPE_UNSUITABLE"
   | "ACCESS_RESTRICTED"
@@ -53,6 +55,11 @@ export function seatEligibility(place: Place, prefs: SeatingPrefs): Eligibility 
     else if (place.backrest !== "yes") reasons.push("BACKREST_NOT_MAPPED");
   }
 
+  if (prefs.requireArmrests && place.role === "seat") {
+    if (place.armrest === "no") reasons.push("ARMRESTS_NO");
+    else if (place.armrest !== "yes" || place.kind === "shelter") reasons.push("ARMRESTS_NOT_MAPPED");
+  }
+
   if (t.access !== undefined) {
     if (REJECTED_ACCESS.has(t.access)) reasons.push("ACCESS_RESTRICTED");
     else if (!OPEN_ACCESS.has(t.access)) reasons.push("ACCESS_UNRESOLVED");
@@ -81,6 +88,8 @@ export const REASON_TEXT: Record<ExclusionReason, string> = {
   PICNIC_TABLES_OFF: "Picnic tables are turned off in your preferences",
   BACKREST_NOT_MAPPED: "You require a backrest, and a backrest is not mapped",
   BACKREST_NO: "You require a backrest, and this seat is mapped without one",
+  ARMRESTS_NO: "You require armrests, and this seat is mapped without them",
+  ARMRESTS_NOT_MAPPED: "You require armrests, and none are documented on this seat",
   SHELTER_SEAT_BACKREST_UNATTRIBUTED: "You require a backrest, and the shelter's seat is not mapped separately",
   SHELTER_TYPE_UNSUITABLE: "This kind of shelter is not counted as a resting place",
   ACCESS_RESTRICTED: "Access is mapped as restricted",
@@ -93,5 +102,5 @@ export const REASON_TEXT: Record<ExclusionReason, string> = {
   NOT_A_POINT: "Location is approximate (mapped as an area)",
   PERSONALLY_EXCLUDED: "You marked this place as not usable",
   PREVIEW_WITHOUT_STOP: "Previewing the walk without resting here",
-  DUPLICATE_ALONG_ROUTE: "Within 5 m of another planned rest on this route",
+  DUPLICATE_ALONG_ROUTE: "Mapped at the same rest location as another planned stop",
 };

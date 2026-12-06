@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import type { CandidateRoute, Place } from "../../shared/contracts";
 import type { CandidateEvaluation } from "../../shared/routeMetrics";
 import { placeLabel, reasonText, seatSummary } from "../features/planner/viewModel";
-import { fmtFt, walkMinutes } from "../services/units";
+import { fmtMiles, ILLUSTRATIVE_MPH, walkMinutes } from "../services/units";
 import { colors, minTarget, radius, shadow, space, type } from "../theme/tokens";
 import { Icon } from "./ui";
 
@@ -24,10 +24,10 @@ export function RouteTimeline({
   const offsets = candidate.route.snapOffsetsM;
   // Only worth mentioning when the place is noticeably set back from the path.
   const gap = (m: number | undefined, verb: string) =>
-    m !== undefined && m > 10 ? `The path ${verb} about ${fmtFt(m)} away` : undefined;
+    m !== undefined && m > 10 ? `The path ${verb} about ${fmtMiles(m)} away` : undefined;
   return (
     <View>
-      <Text style={[styles.stopFoot, { marginBottom: space.md }]}>Times illustrate 150 ft/min, not your measured pace. Stops and access are unconfirmed.</Text>
+      <Text style={[styles.stopFoot, { marginBottom: space.md }]}>Times use an assumed {ILLUSTRATIVE_MPH} mph. Stops and access are unconfirmed.</Text>
       <Node marker="start" kicker="Set off" title={startLabel} note={gap(offsets[0], "begins")} />
       {legs.map((m, i) => {
         const stop = evaluation.stops[i];
@@ -35,10 +35,10 @@ export function RouteTimeline({
         return (
           <View key={i}>
             <Segment>
-              <View style={styles.walk} accessible accessibilityLabel={`Walk about ${fmtFt(m)}, around ${walkMinutes(m)} minutes`}>
+              <View style={styles.walk} accessible accessibilityLabel={`Walk about ${fmtMiles(m)}, around ${walkMinutes(m)} minutes`}>
                 <Icon name="walk" size={16} color={colors.secondary} />
                 <Text style={styles.walkText}>
-                  {fmtFt(m)} <Text style={styles.walkMin}>· ~{walkMinutes(m)} min</Text>
+                  {fmtMiles(m)} <Text style={styles.walkMin}>· ~{walkMinutes(m)} min</Text>
                 </Text>
               </View>
             </Segment>
@@ -63,7 +63,7 @@ export function RouteTimeline({
                     <Text style={styles.stopDetail}>
                       {stop.counted ? (place ? seatSummary(place) : "") : reasonText(stop.exclusionReasons[0])}
                     </Text>
-                    <Text style={styles.stopFoot}>About {fmtFt(stop.snapOffsetMetres)} off the path · not checked in person</Text>
+                    <Text style={styles.stopFoot}>About {fmtMiles(stop.snapOffsetMetres)} off the path · not checked in person</Text>
                   </View>
                   {onStopPress ? <Icon name="chevron-forward" size={20} color={colors.accent} /> : null}
                 </Pressable>

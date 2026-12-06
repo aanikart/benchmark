@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="176" viewBox="0 0 880 176" role="img" aria-labelledby="title desc">
+  <title id="title">Four decisions from bench discovery to the walking guide</title>
+  <desc id="desc">Choose a start and destination, set a maximum stretch between rests, compare routes, then advance through the selected walk one step at a time.</desc>
+  <rect width="880" height="176" rx="18" fill="#F5F2E9"/>
+  <g fill="none" stroke="#73866F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M160 62H278m-8-6 8 6-8 6M379 62H497m-8-6 8 6-8 6M598 62H716m-8-6 8 6-8 6"/>
+  </g>
+  <g>
+    <circle cx="112" cy="62" r="35" fill="#E0E7D8"/>
+    <circle cx="331" cy="62" r="35" fill="#EFE0C5"/>
+    <circle cx="550" cy="62" r="35" fill="#DEE5D5"/>
+    <circle cx="769" cy="62" r="35" fill="#294C3C"/>
+  </g>
+  <g fill="none" stroke="#36563F" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M112 82c-5-6-14-15-14-23a14 14 0 0 1 28 0c0 8-9 17-14 23z"/>
+    <circle cx="112" cy="58" r="4.8"/>
+  </g>
+  <g fill="none" stroke="#70512E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m313 65 29-6 8 4-30 7z" fill="#70512E"/>
+    <path d="m316 53 25-5v7l-25 5zm5 17v7m23-12v7"/>
+  </g>
+  <g fill="none" stroke="#36563F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M533 72h5c8 0 4-21 15-21h12"/>
+    <path d="M538 72h16c9 0 11-5 11-11" stroke-dasharray="3 5"/>
+    <circle cx="532" cy="72" r="3.5" fill="#36563F"/>
+    <path d="m560 46 6 5-6 5"/>
+  </g>
+  <g fill="none" stroke="#FFF6DC" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8">
+    <path d="m752 51 10-4 13 5 11-4v24l-11 4-13-5-10 4z"/>
+    <path d="M762 48v23m13-18v22" opacity=".72"/>
+    <path d="m757 65 3-3 5 2 8-6 6 3" stroke="#F3CA8B" stroke-dasharray="1 4"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="25" fill="#253F32" text-anchor="middle">
+    <text x="112" y="128">Choose places</text>
+    <text x="331" y="128">Set rest needs</text>
+    <text x="550" y="128">Compare walks</text>
+    <text x="769" y="128">Follow the guide</text>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4B5D4E" text-anchor="middle">
+    <text x="112" y="153">Start and destination</text>
+    <text x="331" y="153">Seat type and spacing</text>
+    <text x="550" y="153">Longest stretch and detour</text>
+    <text x="769" y="153">Advance at your pace</text>
+  </g>
+</svg>

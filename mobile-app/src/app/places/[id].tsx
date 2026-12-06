@@ -1,3 +1,4 @@
+import { BenchLocationMap } from "../../components/BenchLocationMap";
 import { Screen } from "../../components/Glass";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
@@ -7,14 +8,14 @@ import { formatSourceDate } from "../../../shared/sourceDates";
 import { Box, IconTile, Notice, PrimaryButton, SecondaryButton, SectionLabel } from "../../components/ui";
 import { prefsOf, usePlanner } from "../../features/planner/PlannerContext";
 import { useCatalog, useComparison } from "../../features/planner/queries";
-import { kindIcon, kindLine, kindTone, known, placeLabel, reasonText } from "../../features/planner/viewModel";
+import { contextualPlaceLabel, kindIcon, kindLine, kindTone, known, placeLabel, reasonText } from "../../features/planner/viewModel";
 import { colors, space, type } from "../../theme/tokens";
 
 export default function PlaceDetail() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, pick, anchorId } = useLocalSearchParams<{ id: string; pick?: string; anchorId?: string }>();
   const { state, dispatch } = usePlanner();
-  const { placesById, placeContext } = useCatalog();
+  const { catalog, placesById, placeContext } = useCatalog();
   const cmp = useComparison(state.submitted);
   const place = id ? placesById.get(id) : undefined;
 
@@ -33,16 +34,32 @@ export default function PlaceDetail() {
   const onSelectedRoute = !!selected?.stopPlaceIds.includes(place.id);
   const previewing = state.previewWithout.includes(place.id);
   const access = place.tags.access;
+  const anchor = anchorId ? placesById.get(anchorId) : undefined;
+  const walkingStart = anchor?.routingPoint ? anchor : undefined;
+  const chooseBench = pick === "bench" && place.kind === "bench" && eligibility.eligible && place.id !== anchor?.id;
 
   return (
     <Screen mood="sage" tabs={false}><ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <IconTile name={kindIcon(place)} palette={kindTone(place)} size={56} tone="solid" />
-        <Text accessibilityRole="header" style={styles.title}>{placeLabel(place)}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{contextualPlaceLabel(place, placeContext.get(place.id))}</Text>
       </View>
       <Text style={styles.support}>
-        {[kindLine(place), placeContext.get(place.id), place.name ? null : "no name in OpenStreetMap"].filter(Boolean).join(" · ")}
+        {[kindLine(place), place.name || !isSeat ? placeContext.get(place.id) : null, place.name ? null : "no name in OpenStreetMap"].filter(Boolean).join(" · ")}
       </Text>
+
+      {chooseBench ? <PrimaryButton
+        label={walkingStart ? `Plan a walk from ${placeLabel(walkingStart)}` : "Use bench as destination"}
+        icon="footsteps-outline"
+        onPress={() => {
+          if (walkingStart) dispatch({ type: "setOrigin", id: walkingStart.id });
+          dispatch({ type: "setDestination", id: place.id });
+          router.dismissTo("/plan");
+        }}
+      /> : null}
+
+      {chooseBench && anchor && !walkingStart ? <Text style={styles.support}>{placeLabel(anchor)} is mapped as an area. Choose a walking start in the planner.</Text> : null}
+      {isSeat && catalog ? <BenchLocationMap place={place} anchor={anchor} areas={catalog.areas} /> : null}
 
       <SectionLabel>What the map tells us</SectionLabel>
       <Box style={styles.rows}>
@@ -116,7 +133,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
-  content: { padding: space.lg, paddingBottom: space.xxl, gap: space.md },
+  content: { maxWidth: 720, width: "100%", alignSelf: "center", padding: space.lg, paddingBottom: space.xxl, gap: space.md },
   hero: { gap: space.md, alignItems: "flex-start" },
   center: { flex: 1, padding: space.xl, gap: space.lg, justifyContent: "center", backgroundColor: "transparent" },
   title: { fontSize: type.title, fontWeight: "800", color: colors.text },

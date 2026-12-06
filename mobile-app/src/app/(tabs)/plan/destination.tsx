@@ -40,7 +40,7 @@ import {
   kindTone,
   placeLabel,
 } from "../../../features/planner/viewModel";
-import { fmtFt } from "../../../services/units";
+import { fmtMiles } from "../../../services/units";
 import {
   colors,
   minTarget,
@@ -179,6 +179,8 @@ export default function DestinationPicker() {
     origin,
     state.originId,
     state.requireBackrest,
+    state.requireArmrests,
+    state.excludedPlaceIds,
   ]);
 
   const selectedEntryId = state.destinationVia?.id ?? state.destinationId;
@@ -484,7 +486,7 @@ function PlaceRow({
     sub,
     where,
     note,
-    nearbyM !== null ? `about ${fmtFt(nearbyM)} away in a straight line` : null,
+    nearbyM !== null ? `about ${fmtMiles(nearbyM)} away in a straight line` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -524,7 +526,7 @@ function PlaceRow({
             <Icon name="checkmark-circle" size={26} color={colors.accent} />
           ) : null}
           {nearbyM !== null ? (
-            <Text style={styles.dist}>{fmtFt(nearbyM)}</Text>
+            <Text style={styles.dist}>{fmtMiles(nearbyM)}</Text>
           ) : null}
         </View>
       </Pressable>

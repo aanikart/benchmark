@@ -4,7 +4,7 @@ import type { ExclusionReason } from "../../../shared/eligibility";
 import { evaluateCandidate } from "../../../shared/routeMetrics";
 import type { CandidateEvaluation } from "../../../shared/routeMetrics";
 import { formatSourceDate } from "../../../shared/sourceDates";
-import { fmtFt } from "../../services/units";
+import { fmtMiles } from "../../services/units";
 
 const KIND_LABEL: Record<Place["kind"], string> = {
   bench: "Bench",
@@ -32,6 +32,12 @@ export const kindIcon = (p: Place) => KIND_ICON[p.kind];
 /** Source name, or a neutral label. Never an invented local name. */
 export const placeLabel = (p: Place | undefined) =>
   !p ? "Unknown place" : (p.name ?? `Mapped ${KIND_LABEL[p.kind].toLowerCase()}`);
+
+/** Map context distinguishes unnamed seats that otherwise share the same generic label. */
+export function contextualPlaceLabel(p: Place | undefined, context?: string) {
+  return p?.role === "seat" && !p.name && context
+    ? `${kindLabel(p)} ${context}` : placeLabel(p);
+}
 
 /** Short type line, with the artist for artworks when mapped. */
 export function kindLine(p: Place): string {
@@ -90,15 +96,15 @@ export function routeCardModel(
         ? "None of the stops on this way count as a rest with your current settings."
         : extra < 1
           ? `No extra walking, and you get ${seats} on the way.`
-          : `A ${fmtFt(extra)} detour that gives you ${seats}.`;
+          : `A ${fmtMiles(extra)} detour that gives you ${seats}.`;
     tradeoff = analysis.withinMappedPreference || counted === 0
       ? head
       : `${head} One stretch is still longer than you'd like.`;
   }
 
   const a11ySummary =
-    `${title}. About ${fmtFt(analysis.totalMetres)} in all. Longest stretch without a pause about ` +
-    `${fmtFt(analysis.longestMappedStretchMetres)}, ` +
+    `${title}. About ${fmtMiles(analysis.totalMetres)} in all. Longest stretch without a pause about ` +
+    `${fmtMiles(analysis.longestMappedStretchMetres)}, ` +
     `${analysis.withinMappedPreference ? "within" : "longer than"} your pause distance. ` +
     (counted ? `${counted} bench stop${counted === 1 ? "" : "s"}. ` : "No rest stop planned. ") +
     "Benches are from map data and aren't confirmed.";
@@ -107,8 +113,8 @@ export function routeCardModel(
 }
 
 /** "The Walking Man in Rodin Sculpture Garden" when arriving inside a grouped/outlined place. */
-export function destinationLabel(p: Place | undefined, via: { name: string } | null): string {
-  if (!via) return placeLabel(p);
+export function destinationLabel(p: Place | undefined, via: { name: string } | null, context?: string): string {
+  if (!via) return contextualPlaceLabel(p, context);
   return p ? `${placeLabel(p)}, ${via.name}` : via.name;
 }
 

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark — current-app extension sketch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f5;color:#252525;font:16px/1.5 system-ui,sans-serif}main{max-width:1260px;margin:0 auto;padding:32px 24px}h1{font-size:28px;line-height:1.2;margin:0 0 12px}h2{font-size:24px;line-height:1.2;margin:18px 0 12px}h3{font-size:17px;margin:0 0 8px}p{margin:10px 0}.caption{font-size:13px;color:#555}.notice{border-left:3px solid #777;padding-left:14px;max-width:890px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}.device{background:white;border:1px solid #999;border-radius:22px;padding:20px;display:flex;flex-direction:column;min-height:760px}.top{display:flex;justify-content:space-between;border-bottom:1px solid #ccc;padding-bottom:12px;font-size:14px}.label{font-size:12px;text-transform:uppercase;letter-spacing:.07em}.row{border-bottom:1px solid #ccc;padding:12px 0}.row strong{display:block}.card{border:1px solid #bbb;border-radius:12px;padding:14px;margin:16px 0}.action{display:block;text-align:center;border:1px solid #666;border-radius:9px;padding:12px;margin:10px 0;font-weight:600}.primary{background:#303030;color:white}.secondary{background:white}.inline{display:flex;gap:8px}.inline>*{flex:1}.placeholder{min-height:132px;background:repeating-linear-gradient(135deg,#fafafa,#fafafa 12px,#eee 12px,#eee 13px);border:1px dashed #999;display:flex;align-items:center;justify-content:center;text-align:center;padding:15px;color:#555}.meta{font-size:13px;border:1px solid #bbb;border-radius:14px;display:inline-block;padding:3px 9px}.nav{margin-top:auto;padding-top:20px;display:flex;gap:8px;font-size:12px;border-top:1px solid #ddd;justify-content:space-around}.nav b{border-bottom:2px solid #444}.explain{margin-top:14px;font-size:14px;color:#444}.control{padding:5px 0;font-weight:600}.timeline{height:6px;background:#ccc;position:relative;margin:20px 0}.dot{position:absolute;left:30%;top:-5px;width:16px;height:16px;border-radius:50%;background:#444}.quote{font-size:18px;line-height:1.4}.foot{margin-top:22px;color:#555;font-size:14px}@media(max-width:950px){.grid{grid-template-columns:1fr;max-width:450px;margin:25px auto}.device{min-height:0}.nav{margin-top:20px}main{padding:24px 16px}}
+</style>
+<main>
+<h1>Benchmark: return to something useful</h1>
+<p class="notice"><strong>Design exploration · December 6, 2026.</strong> Static, illustrative screens. Controls are drawn, not functional. Dates, notes, and media placeholders are examples. The production green/beige palette and Lora/Source Sans typography would remain.</p>
+<div class="grid">
+<section>
+<!-- The reminder belongs to an explicitly opened plan, not the generic Plan home. -->
+<article class="device" aria-label="Proposed repeat-plan screen">
+<div class="top"><span>← My walks</span><b>Repeat a plan</b></div>
+<h2>Your library walk</h2>
+<p class="caption">Stanford campus · saved plan</p>
+<div class="row"><span class="label">Starting point</span><strong>Coupa Cafe · Y2E2</strong></div>
+<div class="row"><span class="label">Destination</span><strong>Your saved arrival point</strong></div>
+<div class="row"><span class="label">Rest preference</span><strong>300 ft between planned rests</strong></div>
+<div class="card"><h3>Your note · December 4</h3><p>“I wanted a shorter stretch near the end.”</p><p class="caption">From a walk entry you added. Your preferences have not changed.</p><div class="control">Review rest preferences →</div></div>
+<div class="action primary">Find routes with these choices</div>
+<p class="caption">A new route request needs a connection. Mapped seating is unconfirmed.</p>
+<div class="nav"><span>Plan</span><span>Check-ins</span><b>My walks</b></div>
+</article><p class="explain"><b>1. Remember the experience.</b> One exact, dated note can inform the next choice. The person decides whether to change it.</p>
+</section>
+<section>
+<!-- Copying metadata is explicitly separated from checking physical geometry. -->
+<article class="device" aria-label="Proposed repeat-setup screen">
+<div class="top"><span>← Check-ins</span><b>Repeat setup</b></div>
+<p class="caption">Setup → Record → Keep</p>
+<h2>Start with your reference.</h2>
+<p>Setup saved December 2</p>
+<div class="placeholder">Saved setup photograph<br>Illustrative placeholder</div>
+<div class="row"><span class="label">Your placement note</span><strong>Rear camera · shelf by the window</strong></div>
+<div class="row"><span class="label">Your recorded arrangement</span><strong>Landscape · left to right</strong></div>
+<p class="caption">These are your saved notes. The camera position has not been verified.</p>
+<div class="action primary">Use these setup notes</div>
+<div class="action secondary">Edit setup</div>
+<div class="control">Read setup instructions</div>
+<p class="caption">Recording remains optional. Import is available on the next screen.</p>
+<div class="nav"><span>Plan</span><b>Check-ins</b><span>My walks</span></div>
+</article><p class="explain"><b>2. Reduce repeat effort.</b> The saved photo and essential choices replace a long returning-user form. Speech is an optional output.</p>
+</section>
+<section>
+<!-- Video and the person's observation remain the focus; assistant is secondary. -->
+<article class="device" aria-label="Proposed observation-replay screen">
+<div class="top"><span>← Check-ins</span><b>Your comparison</b></div>
+<h2>A moment to revisit.</h2>
+<p class="caption">Recorded: December 6 · Reference: December 2<br>Illustrative, user-confirmed dates</p>
+<div class="inline"><div class="action primary">This check-in</div><div class="action secondary">Reference</div></div>
+<div class="placeholder">Original video · actual speed<br>Illustrative placeholder</div>
+<div class="timeline"><span class="dot"></span></div>
+<p class="caption">Selected source time: 2.4 s · 1× playback</p>
+<div class="card"><h3>What I want to ask</h3><p class="quote">“Is this difference coming from my camera position?”</p><div class="action primary">Replay moment</div></div>
+<div class="control">Recorded setup differences ▾</div>
+<p class="caption">A/B switching changes the clip, not its speed. This is not stride alignment.</p>
+<div class="control">Review this comparison →</div>
+<div class="nav"><span>Plan</span><b>Check-ins</b><span>My walks</span></div>
+</article><p class="explain"><b>3. Return to the question.</b> A timestamp makes an observation retrievable. Contextual assistance opens only when requested.</p>
+</section>
+</div>
+<p class="foot">These are independent return paths. Using a saved plan does not require recording a video. Linking a recording to a walk entry is a separate, optional user action.</p>
+</main>
+</html>

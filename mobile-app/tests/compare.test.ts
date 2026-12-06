@@ -205,3 +205,29 @@ describe("request handler (synthetic)", () => {
     expect(r.log).toHaveLength(0); // none of these reached the routing provider
   });
 });
+
+test("server searches only seats meeting both mapped support requirements, including the return visit", async () => {
+  const withoutArms = bench("node/11", 300, 0, { backrest: "yes", armrest: "unknown" });
+  const supported = bench("node/12", 320, 8, { backrest: "yes", armrest: "yes" });
+  const places = [withoutArms, supported];
+  const routing = fakeRouter();
+  const requirements = prefs({ requireArmrests: true, requireBackrest: true, maxStretchM: 350 });
+  const getCatalog = async () => ({
+    regionId: "stanford", queryVersion: 2, fetchedAt: FETCHED, osmBase: null,
+    origin: "recorded" as const, complete: true, places, areas: [],
+  });
+  const request = { action: "compare", requestId: "armrest-test", regionId: "stanford",
+    origin: { coordinate: origin }, destination: { coordinate: destination }, prefs: requirements };
+  const result = await handleOutingRequest(request, { route: routing.route, getCatalog });
+  if (!result.ok || result.action !== "compare") throw Error("Expected a comparison");
+  const choice = result.comparison.alternative!;
+  expect(choice.stopPlaceIds).toEqual([supported.id]);
+  expect(routing.log.some(waypoints => waypoints.includes(withoutArms.routingPoint!))).toBe(false);
+  const placesById = new Map(places.map(p => [p.id, p]));
+  const back = await routeReturn({ origin, destination, outwardStopPlaceIds: choice.stopPlaceIds, placesById, route: routing.route });
+  for (const path of [choice, back]) {
+    const evaluation = evaluateCandidate(path, placesById, requirements);
+    expect(evaluation.stops[0]).toMatchObject({ placeId: supported.id, counted: true });
+    expect(evaluation.analysis.stretchesMetres).toHaveLength(2);
+  }
+});

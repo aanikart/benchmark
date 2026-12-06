@@ -7,10 +7,12 @@ export function Capture({
   onVideo,
   onPhoto,
   onError,
+  showPhoto = true,
 }: {
   onVideo: (uri: string, duration?: number) => void;
   onPhoto: (uri: string) => void;
   onError: (s: string) => void;
+  showPhoto?: boolean;
 }) {
   const videoInput = useRef<HTMLInputElement>(null),
     photoInput = useRef<HTMLInputElement>(null),
@@ -23,6 +25,7 @@ export function Capture({
     [count, setCount] = useState(0);
   const alive = useRef(true),
     focused = useRef(false),
+    generation = useRef(0),
     pending = useRef(false);
   const [opening, setOpening] = useState(false);
   const stop = () => {
@@ -38,6 +41,7 @@ export function Capture({
     alive.current = true;
     return () => {
       alive.current = false;
+      generation.current++;
       if (timer.current) clearTimeout(timer.current);
       if (recorder.current?.state === "recording") recorder.current.stop();
       stream.current?.getTracks().forEach((t) => t.stop());
@@ -48,6 +52,7 @@ export function Capture({
       focused.current = true;
       return () => {
         focused.current = false;
+        generation.current++;
         if (timer.current) clearTimeout(timer.current);
         if (recorder.current?.state === "recording") recorder.current.stop();
         stream.current?.getTracks().forEach((t) => t.stop());
@@ -64,22 +69,26 @@ export function Capture({
   async function open() {
     if (pending.current) return;
     pending.current = true;
+    const ticket = ++generation.current;
     setOpening(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
         throw new Error(
           "Camera recording needs a supported browser on HTTPS or localhost. You can import a video instead.",
         );
-      stream.current = await navigator.mediaDevices.getUserMedia({
+      const opened = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
         audio: false,
       });
-      if (!alive.current || !focused.current) {
-        stream.current.getTracks().forEach((t) => t.stop());
+      if (!alive.current || !focused.current || ticket !== generation.current) {
+        opened.getTracks().forEach((t) => t.stop());
         return;
       }
+      stream.current = opened;
       setActive(true);
     } catch (e) {
+      if (!alive.current || !focused.current || ticket !== generation.current)
+        return;
       onError(
         e instanceof Error
           ? e.message
@@ -104,19 +113,26 @@ export function Capture({
       const chunks: Blob[] = [];
       try {
         const r = new MediaRecorder(stream.current);
-        const started = performance.now();
+        const started = performance.now(),
+          ticket = generation.current;
         recorder.current = r;
         r.ondataavailable = (e) => {
           if (e.data.size) chunks.push(e.data);
         };
         r.onstop = () => {
-          if (alive.current && chunks.length)
+          if (
+            alive.current &&
+            focused.current &&
+            ticket === generation.current &&
+            chunks.length
+          )
             onVideo(
               URL.createObjectURL(new Blob(chunks, { type: r.mimeType })),
               Math.max(0.1, (performance.now() - started) / 1000),
             );
         };
         r.onerror = () => {
+          generation.current++;
           onError("Recording failed. Please import a clip or try again.");
           stop();
         };
@@ -212,11 +228,13 @@ export function Capture({
         disabled={active || opening}
         onPress={() => videoInput.current?.click()}
       />
-      <SecondaryButton
-        label="Choose setup reference photo"
-        disabled={active || opening}
-        onPress={() => photoInput.current?.click()}
-      />
+      {showPhoto ? (
+        <SecondaryButton
+          label="Choose setup reference photo"
+          disabled={active || opening}
+          onPress={() => photoInput.current?.click()}
+        />
+      ) : null}
     </View>
   );
 }

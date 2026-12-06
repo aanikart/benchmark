@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
-import type { CheckIn } from "./types";
+import { normalizeCheckIn, type CheckIn } from "./types";
 const KEY = "benchmark-checkins-v1";
 let queue: Promise<unknown> = Promise.resolve();
 async function locked<T>(fn: () => Promise<T>): Promise<T> {
@@ -11,9 +11,9 @@ async function locked<T>(fn: () => Promise<T>): Promise<T> {
 export async function listCheckIns(_mediaIds?: string[]): Promise<CheckIn[]> {
   const raw = await AsyncStorage.getItem(KEY);
   return raw
-    ? (JSON.parse(raw) as CheckIn[]).sort((a, b) =>
-        b.createdAt.localeCompare(a.createdAt),
-      )
+    ? (JSON.parse(raw) as CheckIn[])
+        .map(normalizeCheckIn)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     : [];
 }
 export async function saveCheckIn(c: CheckIn) {

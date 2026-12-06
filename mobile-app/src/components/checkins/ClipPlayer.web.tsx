@@ -1,4 +1,3 @@
-import { PoseFrame } from "./PoseFrame.web";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 export interface ClipHandle {
   seek: (time: number) => void;
@@ -7,14 +6,13 @@ export interface ClipHandle {
 }
 export interface ClipProps {
   uri: string;
-  allowPose?: boolean;
   onDuration?: (d: number) => void;
   onTime?: (t: number) => void;
   onError?: () => void;
   onEnd?: () => void;
 }
 export const ClipPlayer = forwardRef<ClipHandle, ClipProps>(
-  ({ uri, onDuration, onTime, onError, onEnd, allowPose }, ref) => {
+  ({ uri, onDuration, onTime, onError, onEnd }, ref) => {
     const video = useRef<HTMLVideoElement>(null);
     useImperativeHandle(ref, () => ({
       seek: (t) => {
@@ -48,7 +46,6 @@ export const ClipPlayer = forwardRef<ClipHandle, ClipProps>(
             borderRadius: 14,
           }}
         />
-        {allowPose ? <PoseFrame key={uri} video={video} /> : null}
       </div>
     );
   },

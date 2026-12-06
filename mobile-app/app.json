@@ -10,17 +10,24 @@
     ],
     "scheme": "cs147l-26au-team18",
     "web": {
-      "output": "server"
+      "output": "server",
+      "favicon": "./assets/images/favicon.png"
     },
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/icon.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "edu.stanford.cs147l.au2026.team18"
+      "bundleIdentifier": "edu.stanford.cs147l.au2026.team18",
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/ios-icon-dark.png",
+        "tinted": "./assets/images/ios-icon-tinted.png"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png",
+        "backgroundColor": "#234638"
       },
       "package": "edu.stanford.cs147l.au2026.team18"
     },
@@ -29,15 +36,28 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 128,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#F3EFE5",
+          "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
+            "backgroundColor": "#142C23"
+          }
         }
       ],
       "expo-sqlite",
       "expo-font",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow Benchmark to hear your questions about benches and walking routes.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
+      "./plugins/withWorkDatabase"
     ],
     "experiments": {
       "typedRoutes": true

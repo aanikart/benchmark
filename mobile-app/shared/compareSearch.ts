@@ -1,3 +1,4 @@
+import { fmtMiles } from "./distanceUnits.ts";
 import { LIMITS, OutingError, RouteRejection } from "./contracts.ts";
 import type {
   CandidateRoute,
@@ -62,6 +63,9 @@ export async function compareRoutes(input: CompareInput): Promise<Comparison> {
     directRoute = await call([origin, destination], input.signal);
   } catch (e) {
     if (e instanceof RouteRejection) {
+      if (e.code === "NO_ROUTE" || e.code === "COINCIDENT_SNAPS") {
+        throw new OutingError("NO_ROUTABLE_POINT", "These places have no distinct connected walking route on this map. Choose another starting point or destination.");
+      }
       const failed = e.waypoints.map((i) => (i === 0 ? ("origin" as const) : ("destination" as const)));
       throw new OutingError(
         "NO_ROUTABLE_POINT",
@@ -75,7 +79,7 @@ export async function compareRoutes(input: CompareInput): Promise<Comparison> {
   if (directRoute.totalMetres > LIMITS.maxDirectM) {
     throw new OutingError(
       "DIRECT_TOO_LONG",
-      `This version plans outings of up to ${LIMITS.maxDirectM / 1000} km each way.`,
+      `This version plans outings of up to about ${fmtMiles(LIMITS.maxDirectM)} each way.`,
     );
   }
 

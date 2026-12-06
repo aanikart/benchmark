@@ -1,4 +1,4 @@
-import type { CheckIn } from "./types";
+import { normalizeCheckIn, type CheckIn } from "./types";
 interface Stored {
   record: CheckIn;
   video: Blob;
@@ -39,7 +39,7 @@ async function readAll() {
 }
 function hydrate(s: Stored) {
   return {
-    ...s.record,
+    ...normalizeCheckIn(s.record),
     videoUri: URL.createObjectURL(s.video),
     photoUri: s.photo ? URL.createObjectURL(s.photo) : null,
   };
@@ -57,7 +57,7 @@ export async function listCheckIns(
     .map((s) =>
       mediaIds.includes(s.record.id)
         ? hydrate(s)
-        : { ...s.record, videoUri: "", photoUri: null },
+        : { ...normalizeCheckIn(s.record), videoUri: "", photoUri: null },
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -92,9 +92,36 @@ export async function saveCheckIn(c: CheckIn) {
   await mutate((s) => s.put({ record: c, video, photo }));
 }
 export async function updateCheckIn(c: CheckIn) {
-  const stored = (await readAll()).find((s) => s.record.id === c.id);
-  if (!stored) throw new Error("This recording was removed.");
-  await mutate((s) => s.put({ ...stored, record: c }));
+  const d = await db();
+  return new Promise<void>((resolve, reject) => {
+    // Read and replace under one write lock: a concurrent delete must not resurrect media.
+    const tx = d.transaction("clips", "readwrite"),
+      store = tx.objectStore("clips"),
+      r = store.get(c.id);
+    let failure: Error | undefined;
+    r.onsuccess = () => {
+      const stored = r.result as Stored | undefined;
+      if (!stored) {
+        failure = new Error("This recording was removed.");
+        tx.abort();
+        return;
+      }
+      store.put({ ...stored, record: c });
+    };
+    tx.oncomplete = () => {
+      d.close();
+      resolve();
+    };
+    tx.onerror = tx.onabort = () => {
+      d.close();
+      reject(
+        failure ??
+          new Error(
+            "Could not save this recording. Your changes are still here; please retry.",
+          ),
+      );
+    };
+  });
 }
 export async function deleteCheckIn(id: string) {
   await mutate((s) => s.delete(id));

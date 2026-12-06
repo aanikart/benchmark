@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { onlineManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Place } from "../../../shared/contracts";
 import { buildGroups, buildPlaceContext } from "../../../shared/areas";
@@ -12,6 +12,7 @@ export const OWNER = "this-phone";
 export function useCatalog() {
   const q = useQuery<CatalogResult>({
     queryKey: ["catalog", REGION_ID],
+    networkMode: "always",
     queryFn: ({ signal }) => fetchPlaces(signal),
     // Show the genuine bundled catalog immediately while checking the service.
     placeholderData: () => ({ catalog: bundledCatalog(), serviceIssue: null }),
@@ -38,22 +39,29 @@ export function useCatalog() {
   };
 }
 
+export const comparisonKey = (submitted: Submitted | null) =>
+  ["comparison", OWNER, submitted?.requestId, submitted?.originId, submitted?.destinationId] as const;
+
 export function useComparison(submitted: Submitted | null) {
+  const cache = useQueryClient();
   return useQuery({
-    // The revision is part of the key, so a late response for an earlier destination can
+    // The request identifier is part of the key, so a late response for an earlier destination can
     // never replace the current draft's result.
-    queryKey: ["comparison", OWNER, submitted?.revision, submitted?.originId, submitted?.destinationId],
+    queryKey: comparisonKey(submitted),
     enabled: submitted !== null,
-    queryFn: ({ signal }) =>
-      fetchComparison(
+    networkMode: "always",
+    queryFn: ({ signal }) => {
+      const data = cache.getQueryData<CatalogResult>(["catalog", REGION_ID]);
+      return fetchComparison(
         {
           requestId: submitted!.requestId,
           origin: { placeId: submitted!.originId },
           destination: { placeId: submitted!.destinationId },
           prefs: submitted!.prefs,
         },
-        signal,
-      ),
+        signal, { catalog: data?.catalog, preferDownloaded: !!data?.serviceIssue || !onlineManager.isOnline() },
+      );
+    },
     // Explicit Retry only: failures must not multiply provider calls.
     retry: false,
     staleTime: 15 * 60 * 1000,

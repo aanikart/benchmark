@@ -8,11 +8,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText as Text } from "../../../components/Typography";
 import { RouteMap } from "../../../components/RouteMap";
 import { RouteTimeline } from "../../../components/RouteTimeline";
-import { Attribution, Card, Notice, PrimaryButton, SecondaryButton, StatTile, StatusBadge, TextButton } from "../../../components/ui";
+import { GuideProgress, useReducedMotion } from "../../../components/GuideProgress";
+import { distanceToWaypoint } from "../../../features/planner/guideDistance";
+import { seatEligibility } from "../../../../shared/eligibility";
+import { Attribution, Card, IconTile, Notice, PrimaryButton, SecondaryButton, StatTile, StatusBadge, TextButton } from "../../../components/ui";
 import { prefsOf, usePlanner } from "../../../features/planner/PlannerContext";
 import { useCatalog, useComparison } from "../../../features/planner/queries";
-import { destinationLabel, placeLabel, routeCardModel } from "../../../features/planner/viewModel";
-import { fmtFt } from "../../../services/units";
+import { contextualPlaceLabel, destinationLabel, placeLabel, routeCardModel } from "../../../features/planner/viewModel";
+import { fmtLimit, fmtMiles, speakableDistances, spokenMiles } from "../../../services/units";
 import { colors, fonts, space, type } from "../../../theme/tokens";
 
 // Session-only progress; keyed by exact search and route, never interpreted as location.
@@ -22,7 +25,8 @@ export default function RouteSteps() {
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const { state } = usePlanner();
-  const { placesById } = useCatalog();
+  const reduced = useReducedMotion();
+  const { placesById, placeContext } = useCatalog();
   const cmp = useComparison(state.submitted);
   const progressKey = `${state.submitted?.requestId}:${state.selectedRouteId}`;
   const [stepIndex, setStepIndex] = useState(() => guideProgress.get(progressKey) ?? 0);
@@ -37,7 +41,7 @@ export default function RouteSteps() {
   const prefs = prefsOf(state);
   const model = useMemo(() => candidate && cmp.data
     ? routeCardModel(candidate, cmp.data.direct, placesById, prefs, preview) : null,
-    [candidate, cmp.data, placesById, state.limitFt, state.requireBackrest, state.allowPicnicTables, preview]);
+    [candidate, cmp.data, placesById, state.limitFt, state.requireBackrest, state.requireArmrests, state.allowPicnicTables, state.excludedPlaceIds, preview]);
 
   useEffect(() => { setStepIndex(guideProgress.get(progressKey) ?? 0); }, [progressKey]);
   useFocusEffect(useCallback(() => () => { void Speech.stop(); setSpeaking(false); }, []));
@@ -59,10 +63,22 @@ export default function RouteSteps() {
   const previewing = stops.some((s) => s.exclusionReasons.includes("PREVIEW_WITHOUT_STOP"));
   const origin = placesById.get(state.submitted.originId);
   const destination = placesById.get(state.submitted.destinationId);
+  const destinationSeat = destination && seatEligibility(destination, prefs).eligible ? destination : undefined;
+  const restPlace = nextRest ? placesById.get(nextRest.placeId) : destinationSeat;
+  const restLabel = contextualPlaceLabel(restPlace, restPlace ? placeContext.get(restPlace.id) : undefined);
+  const destinationName = destinationLabel(destination, state.destinationVia, destination ? placeContext.get(destination.id) : undefined);
+  const restDistance = restPlace ? distanceToWaypoint(candidate.route, stepIndex, nextRest?.waypointIndex ?? candidate.route.legMetres.length) : null;
+  const restHeading = nextRest ? "Next planned rest" : destinationSeat ? "Seat at destination" : "Next planned rest";
+  const approach = restPlace && !nextRest ? candidate.route.snapOffsetsM.at(-1) ?? 0 : 0;
+  const restDetails = restPlace ? [
+    restDistance === null ? "" : `About ${fmtMiles(restDistance)} along the path from the start of this step.`,
+    approach > 1 ? `The mapped seat is ${fmtMiles(approach)} from the path endpoint.` : "",
+    "Seat and approach unconfirmed.",
+  ].filter(Boolean).join(" ") : "";
   const moveTo = (index: number) => {
     const next = Math.max(0, Math.min(instructions.length, index));
     setStepIndex(next);
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     guideProgress.set(progressKey, next);
     if (guideProgress.size > 32) guideProgress.delete(guideProgress.keys().next().value!);
   };
@@ -71,9 +87,9 @@ export default function RouteSteps() {
     if (speaking) { await Speech.stop(); setSpeaking(false); return; }
     if (!current) return;
     setSpeechError(false); setSpeaking(true);
-    const words = `${current.instruction}. This instruction covers about ${fmtFt(current.distanceM).replace(" ft", " feet")}. ${nextRest ? `Next planned rest for this part: ${placeLabel(placesById.get(nextRest.placeId))}. Seating and approach unconfirmed.` : "No further rest stop planned for this part."} This guide advances manually.`;
+    const words = `${current.instruction}. This instruction covers ${spokenMiles(current.distanceM)}. ${restPlace ? `${restHeading}: ${restLabel}. ${restDetails}` : "No further rest stop planned."} This guide advances manually.`;
     try {
-      Speech.speak(words, { onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); setSpeechError(true); } });
+      Speech.speak(speakableDistances(words), { onDone: () => setSpeaking(false), onStopped: () => setSpeaking(false), onError: () => { setSpeaking(false); setSpeechError(true); } });
     } catch { setSpeaking(false); setSpeechError(true); }
   };
 
@@ -83,17 +99,18 @@ export default function RouteSteps() {
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
         <View style={{ gap: space.xs }}>
           <Text accessibilityRole="header" style={styles.routeTitle}>{model.title}</Text>
-          <Text style={styles.support}>To {destinationLabel(destination, state.destinationVia)}</Text>
+          <Text style={styles.support}>To {destinationName}</Text>
         </View>
         <Text style={styles.caption}>Manual guide · Location not tracked. Advance with Next step.</Text>
-        {!analysis.withinMappedPreference ? <Pressable accessibilityRole="button" accessibilityLabel={`This route exceeds your ${state.limitFt} foot rest preference. Choose another route`} onPress={() => router.back()} style={styles.compactNotice}><Text style={styles.support}>A stretch exceeds your {state.limitFt} ft preference. <Text style={{ fontFamily: fonts.strong, color: colors.accentDark }}>Change route →</Text></Text></Pressable> : null}
+        {!analysis.withinMappedPreference ? <Pressable accessibilityRole="button" accessibilityLabel={`This route exceeds your ${speakableDistances(fmtLimit(state.limitFt))} rest preference. Choose another route`} onPress={() => router.back()} style={styles.compactNotice}><Text style={styles.support}>A stretch exceeds your {fmtLimit(state.limitFt)} preference. <Text style={{ fontFamily: fonts.strong, color: colors.accentDark }}>Change route →</Text></Text></Pressable> : null}
         {cmp.data && !cmp.data.searchComplete ? <Notice>The route search was incomplete. Other options may be missing.</Notice> : null}
         {previewing ? <Notice>Preview only: a planned rest is being skipped. Open its details to restore it before saving.</Notice> : null}
+        {instructions.length > 0 ? <GuideProgress completed={Math.min(stepIndex, instructions.length)} total={instructions.length} reduced={reduced} /> : null}
         {current ? (
           <Card style={{ gap: space.md }}>
             <Text style={styles.eyebrow}>STEP {stepIndex + 1} OF {instructions.length}</Text>
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.instruction}>{current.instruction}</Text>
-            <Text style={styles.body}>This instruction: <Text style={{ fontFamily: fonts.strong }}>{fmtFt(current.distanceM)}</Text></Text>
+            <Text style={styles.body}>This instruction: <Text style={{ fontFamily: fonts.strong }}>{fmtMiles(current.distanceM)}</Text></Text>
             <PrimaryButton label={stepIndex === instructions.length - 1 ? "Finish guide" : "Next step"} onPress={() => moveTo(stepIndex + 1)} />
             <View style={styles.controls}>
               <SecondaryButton label="Previous" disabled={stepIndex === 0} onPress={() => moveTo(stepIndex - 1)} />
@@ -101,17 +118,25 @@ export default function RouteSteps() {
             </View>
             {speechError ? <Text style={styles.support}>Read-aloud is unavailable. The full instruction is shown above.</Text> : null}
             <View style={styles.rest}>
-              <Text style={styles.eyebrow}>NEXT PLANNED REST</Text>
-              {nextRest ? <TextButton label={placeLabel(placesById.get(nextRest.placeId))} onPress={() => openStop(nextRest.placeId)} /> : <Text style={styles.support}>No further rest stop planned.</Text>}
-              <Text style={styles.caption}>For this part of the plan. Seating and access unconfirmed.</Text>
+              <IconTile name="bench" palette="seat" size={40} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.eyebrow}>{restHeading}</Text>
+                {restPlace ? <>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`View seat details for ${restLabel}`}
+                    onPress={() => openStop(restPlace.id)} style={styles.restLink}>
+                    <Text style={styles.restName}>{restLabel}</Text>
+                  </Pressable>
+                  <Text style={styles.caption}>{restDetails}</Text>
+                </> : <Text style={styles.support}>No further rest stop planned.</Text>}
+              </View>
             </View>
-
           </Card>
         ) : finished ? (
           <Card style={{ gap: space.md }}>
             <Text accessibilityRole="header" style={styles.title}>End of the guide</Text>
             <Text style={styles.body}>You have reached the final instruction in the plan. This does not confirm your physical location.</Text>
             <SecondaryButton label="Previous step" onPress={() => moveTo(stepIndex - 1)} />
+            <SecondaryButton label="Add a walk entry" onPress={() => router.push({ pathname: "/walks/new", params: { title: `Walk to ${destinationName}` } })} />
             <TextButton label="Start guide again" onPress={() => moveTo(0)} />
           </Card>
         ) : <Notice>Turn instructions are not available for this route. Use the map and planned stops below; no directions have been invented.</Notice>}
@@ -123,19 +148,19 @@ export default function RouteSteps() {
           <View style={{ gap: space.md }}>
             <Card style={{ gap: space.md }}>
               <View style={styles.controls}>
-                <StatTile label="Longest stretch" value={fmtFt(analysis.longestMappedStretchMetres)} tone={analysis.withinMappedPreference ? "accent" : "caution"} />
-                <StatTile label="Whole walk" value={fmtFt(analysis.totalMetres)} />
+                <StatTile label="Longest stretch" value={fmtMiles(analysis.longestMappedStretchMetres)} tone={analysis.withinMappedPreference ? "accent" : "caution"} />
+                <StatTile label="Way there" value={fmtMiles(analysis.totalMetres)} />
               </View>
               <StatusBadge fits={analysis.withinMappedPreference} />
             </Card>
-            {instructions.map((s, i) => <SecondaryButton key={i} label={`${i + 1}. ${s.instruction} · ${fmtFt(s.distanceM)}`} onPress={() => { moveTo(i); setShowAll(false); }} />)}
-            <RouteTimeline candidate={candidate} evaluation={model.evaluation} placesById={placesById} startLabel={placeLabel(origin)} endLabel={destinationLabel(destination, state.destinationVia)} onStopPress={openStop} />
+            {instructions.map((s, i) => <SecondaryButton key={i} label={`${i + 1}. ${s.instruction} · ${fmtMiles(s.distanceM)}`} onPress={() => { moveTo(i); setShowAll(false); }} />)}
+            <RouteTimeline candidate={candidate} evaluation={model.evaluation} placesById={placesById} startLabel={placeLabel(origin)} endLabel={destinationName} onStopPress={openStop} />
           </View>
         ) : null}
-        <SecondaryButton label="Save walk" icon="bookmark-outline" disabled={previewing} onPress={() => router.push("/modals/save")} />
+        <SecondaryButton label="Save plan" icon="bookmark-outline" disabled={previewing} onPress={() => router.push("/modals/save")} />
         <Attribution lines={[candidate.route.attribution]} />
       </ScrollView>
-      <Modal visible={showMap} animationType="slide" onRequestClose={() => setShowMap(false)}>
+      <Modal visible={showMap} animationType={reduced ? "none" : "slide"} onRequestClose={() => setShowMap(false)}>
         <SafeAreaView style={styles.modal}>
           <View style={styles.mapHeader}>
             <Text accessibilityRole="header" style={styles.title}>Your route map</Text>
@@ -165,7 +190,9 @@ const styles = StyleSheet.create({
   support: { fontSize: type.support, color: colors.secondary },
   caption: { fontSize: type.caption, color: colors.secondary },
   controls: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  rest: { backgroundColor: colors.surfaceTint, padding: space.md, borderRadius: 16, gap: space.xs },
+  rest: { flexDirection: "row", alignItems: "flex-start", backgroundColor: colors.accentSoft, padding: space.md, borderRadius: 16, gap: space.sm },
+  restLink: { minHeight: 48, justifyContent: "center" },
+  restName: { fontFamily: fonts.strong, fontSize: type.body, color: colors.accentDark, textDecorationLine: "underline" },
   modal: { flex: 1, backgroundColor: colors.canvas, padding: space.lg, gap: space.md },
   mapHeader: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: space.sm },
 });
