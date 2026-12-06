@@ -6,20 +6,20 @@ The [sprint report](../docs/sprint-report.html) records the delivered bench find
 
 ## Earlier Benchmark proposals
 
-**The proposal and implementation guide in `current/` describe the earlier check-in design.** The product uses repeatable video check-ins to compare a person's walking with their own reference recording. The voice-agent design is a recommended extension, with its own architecture and adversarial review.
+**The proposal and implementation guide in `current/` preserve the earlier check-in and gait-analysis direction.** Sprint 2 adds a separate voice guide for benches, route choices, and rest settings; it does not analyze recordings. The voice-agent design describes a broader, proposed gait-analysis extension, with its own architecture and adversarial review.
 
 | Read in order | File | What it contains |
 |---|---|---|
 | 1. What to build and why | [**Current Benchmark proposal**](current/benchmark-proposal.md) | Purpose, audience, naming, recording flow, comparison UI, and product scope |
 | 2. How to build and validate it | [**Current Benchmark implementation guidelines**](current/benchmark-implementation-guide.md) | MediaPipe and YOLO evaluation, measurement boundaries, architecture, build sequence, and validation gates |
-| 3. Recommended voice and agent extension | [**Voice-agent design**](current/benchmark-voice-agent-design.md) | Turn-based `gpt-realtime-2.1`, Supabase, source-linked education, modular architecture, evidence-bound tools, and evaluation gates |
+| 3. Proposed gait-analysis voice and agent extension | [**Voice-agent design**](current/benchmark-voice-agent-design.md) | Turn-based `gpt-realtime-2.1`, Supabase, source-linked education, modular architecture, evidence-bound tools, and evaluation gates |
 | Review evidence | [Independent adversarial critique](current/benchmark-voice-agent-review.md) | Original critique of the first draft; the design records each finding's disposition and subsequent API review |
 
-**Latest implementation (December 6, 2026):** [Integrated implementation and review](current/benchmark-integrated-implementation-review.md) records repeat setup, source-owned bookmarks, dated walk entries, explicit recording links, contextual help, and optional Supabase walk-note backup. Start here for the latest delivery and test evidence. The [integrated experience proposal](current/benchmark-integrated-experience-proposal.md) preserves the design rationale and its future gates; its layout sketches are not app screenshots.
+**Latest implementation (December 6, 2026):** [Integrated implementation and review](current/benchmark-integrated-implementation-review.md) records repeat setup, source-owned bookmarks, dated walk entries, explicit recording links, contextual help, and optional Supabase walk-note backup. The [sprint report](../docs/sprint-report.html) covers the delivered bench finder, route planner, voice guide, and standalone build. The [integrated experience proposal](current/benchmark-integrated-experience-proposal.md) preserves the design rationale and its future gates; its layout sketches are not app screenshots.
 
 **Newest extension backlog (December 6, 2026):** [Exceptional-experience action items](current/benchmark-extension-action-items.md) contains 35 proposed tasks for interactive comparison, capture assistance, questions across check-ins, optional voice controls, reference collections, and interactive review packets. It includes dependencies, acceptance criteria, validation, and demo evidence. These extensions are planned work, separate from the delivered baseline above.
 
-**Earlier check-in work.** The December 5 review records a browser-only pose experiment. The delivered Sprint 2 app uses clip-only playback on all platforms. Its walking routes use mapped paths, seats, and the preferences a person chooses.
+**Earlier check-in work.** The December 5 review records a browser-only pose experiment. Sprint 2 keeps check-ins to clip capture, playback, and comparison; the spoken guide answers route-planning questions and does not inspect video. Walking routes use mapped paths, seats, and the preferences a person chooses.
 
 **Latest implemented styling:** [Visual design specification](../mobile-app/DESIGN.md)
 and [screen review with native screenshots](current/benchmark-design-review.md).
@@ -50,7 +50,7 @@ notes/
 ├── current/                               NEWEST Benchmark direction
 │   ├── benchmark-proposal.md              Product purpose and experience
 │   ├── benchmark-implementation-guide.md  Technical guidance and build gates
-│   ├── benchmark-voice-agent-design.md    Recommended voice/API/database extension
+│   ├── benchmark-voice-agent-design.md    Proposed gait-analysis voice/API/database extension
 │   ├── benchmark-voice-agent-review.md    Original independent critique
 │   ├── benchmark-integrated-experience-proposal.md Latest exploration aligned with the current app
 │   ├── benchmark-integrated-implementation-review.md Latest delivered changes and verification

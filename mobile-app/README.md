@@ -288,7 +288,7 @@ The bundled graph comes from the [OpenStreetMap campus extract](https://api.open
 
 Set `OPENAI_API_KEY` on the Node 22 server. Expo serves `GET /voice-api` for availability and `POST /voice-api` for a short recorded question. The optional `npm run dev:api` serves voice and routing on port 8787. Set `EXPO_PUBLIC_VOICE_API_URL` to the full HTTPS voice endpoint for distributed builds. Recording starts on an explicit tap. Tap to send, or wait for the 15-second cap. Browser recording requires HTTPS or localhost.
 
-The server asks `gpt-realtime-2.1` to identify the question and requested seat features. The app looks up the facts in its local catalog or current comparison, displays the answer and reads it with device speech. Choosing an on-screen question works without audio permission or a network connection. [Realtime model](https://developers.openai.com/api/docs/models/gpt-realtime-2.1)
+The server asks `gpt-realtime-2.1` to identify the question and requested seat features. The app looks up the facts in its local catalog or current comparison, displays the answer and reads it with device speech. Choosing an on-screen question works without audio permission or a network connection. Voice request limits are per server process; before public deployment, add shared caller quotas and spend alerts. [Realtime model](https://developers.openai.com/api/docs/models/gpt-realtime-2.1)
 
 ## Current interaction flows and storage
 
