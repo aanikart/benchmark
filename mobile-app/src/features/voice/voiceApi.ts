@@ -4,6 +4,13 @@ import { guideIntentSchema } from "../../../shared/walkGuide";
 import { resolveApiUrl } from "../../services/outingApi";
 import { conversationReplySchema, type ConversationRequest } from "../../../shared/guideConversation";
 
+async function authorizationHeaders() {
+  const { currentAccessToken } = await import("../../services/cloud/sessionToken");
+  const token = await currentAccessToken();
+  if (!token) throw new Error("Sign in to your Benchmark account to use online voice.");
+  return { Authorization: "Bearer " + token };
+}
+
 export function serviceUrl() {
   const explicit = process.env.EXPO_PUBLIC_VOICE_API_URL?.trim();
   if (explicit) return explicit;
@@ -14,13 +21,16 @@ export function serviceUrl() {
 }
 
 export async function checkVoice(signal: AbortSignal) {
-  const response = await fetch(serviceUrl(), { signal });
+  const response = await fetch(serviceUrl(), { signal, headers: await authorizationHeaders() });
   if (!response.ok || !(await response.json()).available) throw new Error("Voice is unavailable. Choose a question below.");
 }
 
 export async function askByVoice(audio: ArrayBuffer, signal: AbortSignal) {
   const response = await fetch(serviceUrl(), {
-    method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: audio, signal,
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream", ...await authorizationHeaders() },
+    body: audio,
+    signal,
   });
   const result = await response.json();
   if (!response.ok) throw new Error(typeof result.message === "string" ? result.message : "Voice is unavailable. Choose a question below.");
@@ -29,7 +39,10 @@ export async function askByVoice(audio: ArrayBuffer, signal: AbortSignal) {
 
 export async function askConversation(input: ConversationRequest, signal: AbortSignal) {
   const response = await fetch(serviceUrl(), {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input), signal,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...await authorizationHeaders() },
+    body: JSON.stringify(input),
+    signal,
   });
   const result = await response.json();
   if (!response.ok) throw new Error(typeof result.message === "string" ? result.message : "Voice could not connect. Please try again.");

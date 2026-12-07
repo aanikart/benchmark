@@ -69,6 +69,14 @@ async function post(body: object, signal?: AbortSignal, deadlineMs = CLIENT_DEAD
   const browserOrigin = Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : undefined;
   const url = resolveApiUrl(process.env.EXPO_PUBLIC_OUTING_API_URL, browserOrigin ?? Constants.expoConfig?.hostUri, !!browserOrigin || __DEV__);
   if (!url) throw new ApiError("SOURCE_UNAVAILABLE", "The route service is not configured.");
+  let authorization: string | undefined;
+  try {
+    const { currentAccessToken } = await import("./cloud/sessionToken");
+    const token = await currentAccessToken();
+    if (token) authorization = "Bearer " + token;
+  } catch {
+    // A missing session means online routing will be rejected; downloaded routes remain available.
+  }
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), deadlineMs);
   const onAbort = () => timeout.abort();
@@ -77,7 +85,10 @@ async function post(body: object, signal?: AbortSignal, deadlineMs = CLIENT_DEAD
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(authorization ? { Authorization: authorization } : {}),
+      },
       body: JSON.stringify(body),
       signal: timeout.signal,
     });
@@ -148,7 +159,7 @@ async function withCampusFallback<T>(
     try { return await online(); }
     catch (error) {
       if (signal?.aborted) throw cancelled();
-      if (!(error instanceof ApiError) || !["SERVICE_NOT_CONFIGURED", "SOURCE_UNAVAILABLE", "RATE_LIMITED"].includes(error.code)) throw error;
+      if (!(error instanceof ApiError) || !["SERVICE_NOT_CONFIGURED", "SOURCE_UNAVAILABLE", "RATE_LIMITED", "AUTH_REQUIRED"].includes(error.code)) throw error;
     }
   }
   try { return await local(); }

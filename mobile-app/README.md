@@ -294,6 +294,68 @@ Expo serves `GET /voice-api` for availability and `POST /voice-api` for short-li
 
 The optional `npm run dev:api` serves voice and routing on port 8787. Set `EXPO_PUBLIC_VOICE_API_URL` to the full HTTPS voice endpoint for distributed builds. Typed conversation uses the same model; suggested questions still work offline. Microphone denial or an unavailable voice connection leaves these alternatives accessible. Session/turn admission limits are per server process, not a total live-session spending cap; public deployment needs authenticated admission, shared caller quotas and spend limits. See the [implementation and adversarial review](../notes/current/benchmark-voice-conversation-review.md) for verified behavior and remaining device checks. [Realtime turn detection](https://developers.openai.com/api/docs/guides/realtime-vad)
 
+## Deploy online APIs for preview builds
+
+Expo's development server runs /outing-api and /voice-api locally. A native
+preview binary has no Metro server, so it cannot use localhost, 127.0.0.1,
+or a laptop's LAN address after it leaves the development network. With the
+public API URL variables unset, live directions fall back to the bundled campus
+paths and voice reports that its service is unavailable.
+
+The existing src/app/*+api.ts routes can run on Expo Hosting; app.json
+already selects web.output: server. Deploy this same server code instead of
+maintaining a second copy of the route and voice logic:
+
+1. Confirm npx eas-cli@latest project:info identifies the Team 18 project.
+   Apply the new Supabase migration with the project's authorized Supabase
+   account before enabling API traffic:
+
+       npx supabase link --project-ref <supabase-project-ref>
+       npx supabase db push
+
+2. In EAS, configure EXPO_PUBLIC_SUPABASE_URL and
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY for preview. Add ORS_API_KEY and
+   OPENAI_API_KEY as server-side Sensitive variables. Do not give the
+   server keys an EXPO_PUBLIC_ prefix. Expo Hosting does not accept EAS
+   variables with Secret visibility; restrict EAS project membership to
+   trusted build leaders, or host the API separately if the keys must be hidden
+   from other project members.
+
+3. Export and deploy the API routes with the preview EAS environment. On the
+   first deployment, choose a stable Hosting subdomain and assign the deployment
+   the preview alias:
+
+       npx expo export --platform web --no-ssg
+       npx eas-cli@latest deploy --environment preview --alias preview
+
+4. Set these public, non-secret variables in EAS preview to the stable alias
+   URL printed/configured for the project:
+
+       EXPO_PUBLIC_OUTING_API_URL=https://<hosting-subdomain>--preview.expo.app/outing-api
+       EXPO_PUBLIC_VOICE_API_URL=https://<hosting-subdomain>--preview.expo.app/voice-api
+
+   Re-export and redeploy after changing server environment values. The API
+   routes need the same Supabase public settings and the two server keys in the
+   preview environment. Do not copy these deployed URLs into the local .env;
+   local development should continue to use the Expo server.
+
+5. Build the native preview app from the same EAS environment:
+
+       npx eas-cli@latest build --profile preview --platform ios
+       npx eas-cli@latest build --profile preview --platform android
+
+   The preview profile already selects the EAS preview environment. The beta
+   store profile selects production; its API URLs should point to the stable
+   production Hosting alias, deployed separately with
+   eas deploy --prod --environment production.
+
+Live routes and voice require a valid signed-in Supabase session. The database
+RPC records per-account minute and daily usage shared across server instances;
+it never stores request bodies, audio, or transcripts. If admission or the
+online service is unavailable, the planner retains its downloaded-path fallback
+and voice shows an actionable sign-in/availability message. Keep provider-side
+spend alerts and rate limits enabled as a final backstop.
+
 ## Current interaction flows and storage
 
 - **Plan:** select a starting point and destination, review rest preferences, and request a route.

@@ -5,11 +5,13 @@ import type { Catalog } from "../shared/contracts.ts";
 import { MAX_REQUEST_BYTES, handleOutingRequest, requestSchema } from "../shared/handler.ts";
 import { makeOrsRoute } from "../shared/orsClient.ts";
 import { CATALOG_TTL_MS, fetchCatalog } from "../shared/overpassClient.ts";
+import type { ApiAdmitter } from "./apiAdmission.ts";
 
 interface Options {
   apiKey?: string;
   catalog: Catalog;
   fetch: typeof fetch;
+  admit?: ApiAdmitter;
   now?: () => number;
   log?: (entry: Record<string, unknown>) => void;
 }
@@ -85,6 +87,27 @@ export function createOutingService(opts: Options) {
     const routing = req.action !== "places";
     if (routing && !apiKey) {
       return failure("SERVICE_NOT_CONFIGURED", "Walking routes are not configured yet.", 503);
+    }
+    if (routing && opts.admit) {
+      const admission = await opts.admit(request, "outing");
+      if (!admission.allowed) {
+        if (admission.code === "AUTH_REQUIRED") {
+          return failure("AUTH_REQUIRED", "Sign in to use live walking directions.", 401);
+        }
+        if (admission.code === "RATE_LIMITED") {
+          return failure(
+            "RATE_LIMITED",
+            "Online route requests are temporarily limited. Try again shortly.",
+            429,
+            admission.retryAfterSeconds,
+          );
+        }
+        return failure(
+          "SOURCE_UNAVAILABLE",
+          "Online routing is temporarily unavailable. Use the downloaded campus paths or retry.",
+          503,
+        );
+      }
     }
     if (routing) {
       while (requests.length && requests[0] <= now() - windowMs) requests.shift();
