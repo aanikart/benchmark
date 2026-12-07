@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { useRef, type ComponentRef, type ReactNode } from "react";
 import {
   Modal,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,13 +22,16 @@ export function TaskSheet({
   children,
   footer,
   closeLabel = "Close",
+  scrollToEnd = false,
 }: {
   title: string;
   closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  scrollToEnd?: boolean;
 }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -38,7 +43,8 @@ export function TaskSheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={[
           styles.backdrop,
           {
@@ -71,6 +77,8 @@ export function TaskSheet({
             <SecondaryButton label={closeLabel} onPress={onClose} />
           </View>
           <ScrollView
+            ref={scroll}
+            onContentSizeChange={() => { if (scrollToEnd) scroll.current?.scrollToEnd({ animated: false }); }}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
@@ -78,7 +86,7 @@ export function TaskSheet({
           </ScrollView>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -91,6 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(26, 39, 30, 0.42)",
   },
   sheet: {
+    flexShrink: 1,
     borderRadius: 24,
     backgroundColor: colors.surface,
     borderWidth: 1,

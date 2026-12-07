@@ -1,5 +1,6 @@
 import type { Comparison, Place } from "../../../shared/contracts";
 import type { GuideIntent } from "../../../shared/walkGuide";
+import type { LiveLookup } from "../../../shared/liveGuide";
 import { findBenches } from "../planner/benchFinder";
 import { prefsOf, requirementsChanged, type PlannerState } from "../planner/PlannerContext";
 import { placeLabel, recommendRoute, routeCardModel } from "../planner/viewModel";
@@ -15,7 +16,7 @@ export interface GuideAnswer {
   action?: Action;
 }
 
-interface Facts {
+export interface Facts {
   state: PlannerState;
   places: readonly Place[];
   placesById: ReadonlyMap<string, Place>;
@@ -25,6 +26,19 @@ interface Facts {
 
 function normalizeName(text: string) {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/gi, "").trim().toLowerCase();
+}
+
+function seatFeatures(place: Place) {
+  const back = place.backrest === "yes" ? "A backrest is mapped." : place.backrest === "no" ? "It is mapped without a backrest." : "The backrest is unrecorded.";
+  const arms = place.armrest === "yes" ? " Armrests are mapped." : place.armrest === "no" ? " It is mapped without armrests." : " Armrests are unrecorded.";
+  return back + arms;
+}
+
+export function answerLiveQuestion(intent: LiveLookup, facts: Facts): GuideAnswer {
+  if (!intent.benchId) return answerWalkQuestion(intent, facts);
+  const place = facts.placesById.get(intent.benchId);
+  if (!place || place.role !== "seat") return { title: "Seat unavailable", text: "That seat is no longer in the downloaded map. Ask for a new search; I cannot verify the old seat's features." };
+  return { title: "That bench", text: `${placeLabel(place)}. ${seatFeatures(place)} Current availability and approaches are unconfirmed.` };
 }
 
 function nearestBench(intent: GuideIntent, facts: Facts): GuideAnswer {
@@ -56,13 +70,22 @@ function nearestBench(intent: GuideIntent, facts: Facts): GuideAnswer {
   };
   const { place, distanceMetres } = hit;
   const context = placeContext.get(place.id);
-  const back = place.backrest === "yes" ? "A backrest is mapped." : place.backrest === "no" ? "It is mapped without a backrest." : "The backrest is unrecorded.";
-  const arms = intent.armrests || state.requireArmrests ? " Armrests are mapped." : "";
   return {
     title: "Nearest matching bench",
-    text: `${placeLabel(place)}${context ? " " + context : ""} is about ${fmtMiles(distanceMetres)} in a straight line from ${anchor.coordinateKind === "area_center" ? "the mapped center of " : ""}${placeLabel(anchor)}. ${back}${arms} Walking distance and current availability are unconfirmed.`,
+    text: `${placeLabel(place)}${context ? " " + context : ""} is about ${fmtMiles(distanceMetres)} in a straight line from ${anchor.coordinateKind === "area_center" ? "the mapped center of " : ""}${placeLabel(anchor)}. ${seatFeatures(place)} Walking distance and current availability are unconfirmed.`,
     action: { screen: "place", id: place.id, anchorId: anchor.id, label: "See bench details" },
   };
+}
+
+/** Only planning facts are sent, never journal entries, recordings or account data. */
+export function conversationContext(facts: Facts): string {
+  const lookup = (topic: GuideIntent["topic"]) => answerWalkQuestion({ topic, landmark: null, backrest: false, armrests: false }, facts).text;
+  return JSON.stringify({
+    settings: lookup("rest_settings"), routes: lookup("compare_routes"), nearestToStart: lookup("nearest_bench"),
+    startingPlace: facts.placesById.get(facts.state.originId ?? "")?.name ?? null,
+    destination: facts.placesById.get(facts.state.destinationId ?? "")?.name ?? null,
+    scope: "Stanford campus. Manual guide, no location tracking. Mapped seats and approaches unconfirmed. No medical assessment. Settings only change when the user edits them.",
+  });
 }
 
 export function answerWalkQuestion(intent: GuideIntent, facts: Facts): GuideAnswer {

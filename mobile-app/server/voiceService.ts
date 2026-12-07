@@ -1,6 +1,10 @@
 import { Buffer } from "node:buffer";
 import { guideIntentSchema, guideTopics, MAX_VOICE_BYTES, VOICE_SAMPLE_RATE } from "../shared/walkGuide.ts";
 import type { GuideIntent } from "../shared/walkGuide.ts";
+import { converse, validConversationAudio } from "./guideConversation.ts";
+import { conversationReplySchema, conversationRequestSchema, MAX_CONVERSATION_BYTES, type ConversationRequest } from "../shared/guideConversation.ts";
+import { liveSessionRequestSchema } from "../shared/liveGuide.ts";
+import { createLiveSecret } from "./liveGuide.ts";
 
 const MODEL = "gpt-realtime-2.1";
 const TOOL = "look_up_walk";
@@ -79,18 +83,21 @@ function json(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** One paid, bounded inference per question. Never issues credentials or stores audio. */
-export function createVoiceService(apiKey?: string, interpret = interpretQuestion) {
+/** Bounded turn/session admission. Only the live branch issues short-lived credentials; no audio is stored. */
+export function createVoiceService(apiKey?: string, interpret = interpretQuestion, conversation = converse, live = createLiveSecret) {
   const recent: number[] = [];
   let active = 0;
   return async function handle(request: Request): Promise<Response> {
     if (request.method === "GET") return json({ available: !!apiKey?.trim() });
     if (request.method !== "POST") return json({ message: "Use POST for a voice question." }, 405);
     if (!apiKey?.trim()) return json({ message: "Voice is not configured. Choose a question below." }, 503);
-    if (request.headers.get("content-type")?.split(";")[0] !== "application/octet-stream") {
+    const contentType = request.headers.get("content-type")?.split(";")[0];
+    const conversational = contentType === "application/json";
+    const limit = conversational ? MAX_CONVERSATION_BYTES : MAX_VOICE_BYTES;
+    if (!conversational && contentType !== "application/octet-stream") {
       return json({ message: "Expected mono PCM audio." }, 415);
     }
-    if (Number(request.headers.get("content-length")) > MAX_VOICE_BYTES) return json({ message: "Question too long." }, 413);
+    if (Number(request.headers.get("content-length")) > limit) return json({ message: "Question too long." }, 413);
     const reader = request.body?.getReader();
     if (!reader) return json({ message: "No audio received." }, 400);
     const chunks: Uint8Array[] = [];
@@ -100,7 +107,7 @@ export function createVoiceService(apiKey?: string, interpret = interpretQuestio
         const chunk = await reader.read();
         if (chunk.done) break;
         size += chunk.value.byteLength;
-        if (size > MAX_VOICE_BYTES) {
+        if (size > limit) {
           void reader.cancel().catch(() => {});
           return json({ message: "Question too long." }, 413);
         }
@@ -108,7 +115,19 @@ export function createVoiceService(apiKey?: string, interpret = interpretQuestio
       }
     } catch { return json({ message: "Could not read the recording." }, 400); }
     finally { reader.releaseLock(); }
-    if (size < VOICE_SAMPLE_RATE / 2 || size % 2) return json({ message: "Please record a short question first." }, 400);
+    let input: ConversationRequest | undefined;
+    let session: ReturnType<typeof liveSessionRequestSchema.parse> | undefined;
+    if (conversational) {
+      try {
+        const body = JSON.parse(Buffer.concat(chunks, size).toString("utf8"));
+        if (body?.mode === "session") session = liveSessionRequestSchema.parse(body);
+        else {
+          input = conversationRequestSchema.parse(body);
+          if (input.audio && !validConversationAudio(input.audio)) throw new Error("Invalid audio");
+        }
+      } catch { return json({ message: "Please send a short message or recording with recent conversation only." }, 400); }
+    } else if (size < VOICE_SAMPLE_RATE / 2 || size % 2) return json({ message: "Please record a short question first." }, 400);
+    if (request.signal.aborted) return json({ message: "Voice was cancelled." }, 499);
     const now = Date.now();
     while (recent.length && recent[0] <= now - 60_000) recent.shift();
     if (active >= 3 || recent.length >= 12) {
@@ -117,6 +136,11 @@ export function createVoiceService(apiKey?: string, interpret = interpretQuestio
     active++;
     recent.push(now);
     try {
+      if (session) return json(await live(apiKey.trim(), session.voice, request.signal));
+      if (input) {
+        const reply = conversationReplySchema.parse(await conversation(input, apiKey.trim(), request.signal));
+        return json({ reply });
+      }
       const intent = await interpret(Buffer.concat(chunks, size), apiKey.trim(), request.signal);
       return json({ intent });
     } catch {

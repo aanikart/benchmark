@@ -7,7 +7,7 @@ import { createOutingService } from "../server/outingService.ts";
 import { normalizeOverpass } from "../shared/normalizeOverpass.ts";
 import { QUERY_VERSION } from "../shared/region.ts";
 import { createVoiceService } from "../server/voiceService.ts";
-import { MAX_VOICE_BYTES } from "../shared/walkGuide.ts";
+import { MAX_CONVERSATION_BYTES } from "../shared/guideConversation.ts";
 import { MAX_REQUEST_BYTES } from "../shared/handler.ts";
 
 const require = createRequire(import.meta.url);
@@ -34,7 +34,7 @@ const server = http.createServer(async (req, res) => {
     let size = 0;
     for await (const chunk of req) {
       size += chunk.length;
-      if (size > (voice ? MAX_VOICE_BYTES : MAX_REQUEST_BYTES)) { res.writeHead(413).end(); return; }
+      if (size > (voice ? MAX_CONVERSATION_BYTES : MAX_REQUEST_BYTES)) { res.writeHead(413).end(); return; }
       chunks.push(chunk);
     }
     const request = new Request(`http://localhost:${port}${req.url}`, {
