@@ -1,4 +1,4 @@
-import { answerWalkQuestion } from "../src/features/voice/answers";
+import { answerLiveQuestion, answerWalkQuestion } from "../src/features/voice/answers";
 import { joinRecording, pcmMono } from "../src/features/voice/pcm";
 import { initialPlanner } from "../src/features/planner/PlannerContext";
 import { quickQuestion, MAX_VOICE_BYTES } from "../shared/walkGuide";
@@ -12,6 +12,17 @@ const places = [start, emptyBench, bench];
 const facts = {
   state: initialPlanner, places, placesById: new Map(places.map(p => [p.id, p])), placeContext: new Map<string, string>(),
 };
+
+test("a follow-up about a specific bench does not replace it with a seat matching the question's feature", () => {
+  const result = answerLiveQuestion({ ...quickQuestion("nearest_bench"), benchId: emptyBench.id, backrest: true, armrests: true }, facts);
+  expect(result.title).toBe("That bench");
+  expect(result.text).toContain("The backrest is unrecorded");
+  expect(result.text).not.toContain("A backrest is mapped");
+  expect(result.action).toBeUndefined();
+  for (const benchId of ["deleted", start.id]) {
+    expect(answerLiveQuestion({ ...quickQuestion("nearest_bench"), benchId }, facts).title).toBe("Seat unavailable");
+  }
+});
 
 test("a voice landmark and seat feature use real catalog matches, without changing the start", () => {
   const intent = { ...quickQuestion("nearest_bench"), landmark: "Example Cafe", backrest: true };

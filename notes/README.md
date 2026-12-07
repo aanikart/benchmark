@@ -4,6 +4,8 @@
 
 The [sprint report](../docs/sprint-report.html) records the delivered bench finder, route planner, voice guide and standalone build checks. The December 6 Sprint 2 instructions set the focus on finding benches and optimizing walking routes. The dated proposals below preserve earlier directions and their implementation history.
 
+**Latest voice revision:** [Cross-platform voice conversation and adversarial review](current/benchmark-voice-conversation-review.md) documents the implemented `gpt-realtime-2.1` conversation, automatic turn detection, voice selection, context retrieval and device verification. It supersedes the sprint report's earlier single-question voice interaction; the gait-analysis voice extension below remains a proposal.
+
 The [demo script and recording guide](../docs/benchmark-demo-script.md) provides a timed narration, exact screen actions, setup steps and fallback wording based on that report. Rehearse from the [single-presenter PDF](../output/pdf/benchmark-demo-script.pdf) or [two-presenter PDF](../output/pdf/benchmark-two-presenter-script.pdf).
 
 ## Earlier Benchmark proposals
