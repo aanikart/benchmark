@@ -5,6 +5,7 @@ import { converse, validConversationAudio } from "./guideConversation.ts";
 import { conversationReplySchema, conversationRequestSchema, MAX_CONVERSATION_BYTES, type ConversationRequest } from "../shared/guideConversation.ts";
 import { liveSessionRequestSchema } from "../shared/liveGuide.ts";
 import { createLiveSecret } from "./liveGuide.ts";
+import type { ApiAdmitter } from "./apiAdmission.ts";
 
 const MODEL = "gpt-realtime-2.1";
 const TOOL = "look_up_walk";
@@ -79,12 +80,18 @@ export function interpretQuestion(audio: Buffer, apiKey: string, signal: AbortSi
   });
 }
 
-function json(body: object, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+function json(body: object, status = 200, headers: Record<string, string> = {}) {
+  return Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 }
 
 /** Bounded turn/session admission. Only the live branch issues short-lived credentials; no audio is stored. */
-export function createVoiceService(apiKey?: string, interpret = interpretQuestion, conversation = converse, live = createLiveSecret) {
+export function createVoiceService(
+  apiKey?: string,
+  interpret = interpretQuestion,
+  conversation = converse,
+  live = createLiveSecret,
+  admit?: ApiAdmitter,
+) {
   const recent: number[] = [];
   let active = 0;
   return async function handle(request: Request): Promise<Response> {
@@ -128,6 +135,30 @@ export function createVoiceService(apiKey?: string, interpret = interpretQuestio
       } catch { return json({ message: "Please send a short message or recording with recent conversation only." }, 400); }
     } else if (size < VOICE_SAMPLE_RATE / 2 || size % 2) return json({ message: "Please record a short question first." }, 400);
     if (request.signal.aborted) return json({ message: "Voice was cancelled." }, 499);
+    if (admit) {
+      const admission = await admit(request, session ? "voice_session" : "voice_turn");
+      if (!admission.allowed) {
+        if (admission.code === "AUTH_REQUIRED") {
+          return json({
+            code: "AUTH_REQUIRED",
+            message: "Sign in to your Benchmark account to use online voice.",
+          }, 401);
+        }
+        if (admission.code === "RATE_LIMITED") {
+          return json({
+            code: "RATE_LIMITED",
+            message: "Online voice is temporarily limited. Try again later.",
+            retryAfterSeconds: admission.retryAfterSeconds,
+          }, 429, admission.retryAfterSeconds
+            ? { "Retry-After": String(admission.retryAfterSeconds) }
+            : {});
+        }
+        return json({
+          code: "ADMISSION_UNAVAILABLE",
+          message: "Voice is temporarily unavailable. Please retry later.",
+        }, 503);
+      }
+    }
     const now = Date.now();
     while (recent.length && recent[0] <= now - 60_000) recent.shift();
     if (active >= 3 || recent.length >= 12) {

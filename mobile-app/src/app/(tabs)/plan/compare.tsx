@@ -240,7 +240,7 @@ export default function CompareRoutes() {
         {cmp.data ? (
           <>
             {cmp.data.direct.route.source === "campus_paths" ? (
-              <Notice>Using downloaded campus paths. Closures and current conditions may differ.</Notice>
+              <Notice>Using downloaded campus paths. Live directions need sign-in and may be unavailable while offline or rate-limited. Closures and current conditions may differ.</Notice>
             ) : null}
             {requirementsChanged(state) ? (
               <Notice

@@ -4,6 +4,7 @@ import http from "node:http";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { createOutingService } from "../server/outingService.ts";
+import { createApiAdmitter } from "../server/apiAdmission.ts";
 import { normalizeOverpass } from "../shared/normalizeOverpass.ts";
 import { QUERY_VERSION } from "../shared/region.ts";
 import { createVoiceService } from "../server/voiceService.ts";
@@ -13,8 +14,14 @@ import { MAX_REQUEST_BYTES } from "../shared/handler.ts";
 const require = createRequire(import.meta.url);
 const env = { ...require("./loadEnv.cjs")(), ...process.env };
 const recorded = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../data/recorded/overpass-stanford.json"), "utf8"));
+const admit = createApiAdmitter({
+  supabaseUrl: env.EXPO_PUBLIC_SUPABASE_URL,
+  publishableKey: env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  fetch,
+});
 const service = createOutingService({
   apiKey: env.ORS_API_KEY,
+  admit,
   fetch,
   catalog: normalizeOverpass(recorded.response, {
     regionId: recorded.provenance.regionId, queryVersion: QUERY_VERSION,
@@ -22,7 +29,13 @@ const service = createOutingService({
   }),
   log: (entry) => console.info(JSON.stringify(entry)),
 });
-const handleVoice = createVoiceService(env.OPENAI_API_KEY);
+const handleVoice = createVoiceService(
+  env.OPENAI_API_KEY,
+  undefined,
+  undefined,
+  undefined,
+  admit,
+);
 const port = Number(process.env.PORT ?? 8787);
 const server = http.createServer(async (req, res) => {
   const controller = new AbortController();
